@@ -1,0 +1,2316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constellate — your LLM history as one map</title>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#0a0a0c;
+  --panel:rgba(28,28,30,.68); --panel-solid:#1c1c1e; --panel2:rgba(44,44,46,.8);
+  --sep:rgba(255,255,255,.08); --sep2:rgba(255,255,255,.14);
+  --label:rgba(255,255,255,.86); --label2:rgba(255,255,255,.55); --label3:rgba(255,255,255,.28);
+  --accent:#0a84ff; --accent-press:#409cff;
+  --fill:rgba(255,255,255,.09); --fill-hover:rgba(255,255,255,.14); --fill-press:rgba(255,255,255,.2);
+  --danger:#ff453a;
+  --r-ctl:6px; --r-field:7px; --r-panel:10px;
+  --sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --ny:ui-serif,"New York",Charter,Georgia,serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--label);font:13px/1.42 var(--sf);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:var(--label);background:var(--fill);border:none;border-radius:var(--r-ctl);padding:5px 11px;cursor:default}
+button:hover{background:var(--fill-hover)}
+button:active{background:var(--fill-press)}
+button.primary{background:var(--accent);color:#fff;font-weight:590}
+button.primary:hover{background:var(--accent-press)}
+button.ghost{background:transparent}
+button.ghost:hover{background:var(--fill)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(10,132,255,.45);outline-offset:1px}
+.icnbtn{width:30px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.icnbtn svg{width:16px;height:16px;stroke:var(--label2);stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.icnbtn:hover svg{stroke:var(--label)}
+input[type=text],input[type=search],select{font:inherit;color:var(--label);background:var(--fill);border:none;border-radius:var(--r-field);padding:5px 9px;outline:none}
+select{padding-right:22px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='14' viewBox='0 0 9 14'%3E%3Cpath d='M1.5 5L4.5 2l3 3M1.5 9l3 3 3-3' stroke='rgba(255,255,255,.5)' stroke-width='1.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center}
+input[type=range]{accent-color:var(--accent);width:100%;height:18px}
+input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:4px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* frame */
+#app{display:flex;flex-direction:column;height:100%}
+#topbar{display:flex;align-items:center;gap:8px;padding:0 12px;height:50px;flex:none;z-index:30;
+  background:var(--panel);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);
+  border-bottom:1px solid var(--sep)}
+#logo{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.1px}
+#logo .sub{color:var(--label3);font-weight:400;font-size:11px}
+#searchbox{flex:1;max-width:400px;position:relative;margin:0 4px}
+#search{width:100%;padding-left:26px;height:28px;border-radius:var(--r-field);font-size:13px}
+#search::placeholder{color:var(--label3)}
+#searchbox .mag{position:absolute;left:8px;top:7px;width:13px;height:13px;stroke:var(--label3);stroke-width:1.8;fill:none;stroke-linecap:round;pointer-events:none}
+#counts{color:var(--label2);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto}
+
+#main{display:flex;flex:1;min-height:0;position:relative}
+
+/* sidebar */
+#side{width:248px;flex:none;background:var(--panel);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);
+  border-right:1px solid var(--sep);overflow-y:auto;padding:12px 14px 30px;display:flex;flex-direction:column;gap:16px;z-index:20}
+#side.hidden{display:none}
+.sect h3{font-size:11px;font-weight:600;color:var(--label2);margin-bottom:8px;letter-spacing:.05px}
+.sect .row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2.5px 0;font-size:13px}
+.sect label.row{cursor:default}
+.seg{display:flex;background:var(--fill);border-radius:var(--r-field);padding:2px;margin-bottom:8px}
+.seg button{flex:1;background:transparent;border-radius:5px;padding:3.5px 0;font-size:12px;color:var(--label2)}
+.seg button.on{background:#5a5a5ecc;color:var(--label);font-weight:590;box-shadow:0 1px 2.5px rgba(0,0,0,.3)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block;margin-right:7px}
+.provline{display:flex;align-items:center;flex:1;min-width:0}
+.provline span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cnt{color:var(--label3);font-size:11px;font-variant-numeric:tabular-nums}
+.slider-lab{display:flex;justify-content:space-between;color:var(--label2);font-size:11px;margin-top:8px}
+.clusteritem{display:flex;align-items:center;gap:6px;padding:3.5px 6px;margin:0 -6px;border-radius:var(--r-ctl);cursor:default;font-size:12.5px}
+.clusteritem:hover{background:var(--fill)}
+.clusteritem.active{background:rgba(10,132,255,.22)}
+.clusteritem .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#statsblock{font-size:12.5px;color:var(--label2)}
+#statsblock b{color:var(--label);font-weight:590;font-variant-numeric:tabular-nums}
+#statsblock .srow{display:flex;justify-content:space-between;padding:2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.chip{background:var(--fill);border-radius:100px;padding:2.5px 9px;font-size:11px;color:var(--label2);cursor:default}
+.chip:hover{background:var(--fill-hover);color:var(--label)}
+#syncstatus{font-size:11.5px;color:var(--label2);margin-top:6px;line-height:1.5;word-wrap:break-word}
+#syncstatus b{color:var(--label)}
+
+/* stage */
+#stage{flex:1;position:relative;min-width:0;background:radial-gradient(1100px 700px at 62% 34%, #131318 0%, var(--bg) 62%)}
+#graph{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#labels3d{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.l3d{position:absolute;transform:translate(-50%,-130%);font-size:11px;color:var(--label);
+  text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.7);white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.l3d.dim{color:var(--label3)}
+.l3d.axis{color:var(--label2);font-size:10.5px;font-weight:590;letter-spacing:.2px;text-transform:none}
+#axislegend{position:absolute;left:14px;bottom:14px;z-index:4;display:none;background:var(--panel);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--sep);border-radius:var(--r-panel);
+  padding:10px 14px;font-size:11.5px;color:var(--label2);line-height:1.75;max-width:340px}
+#axislegend b{color:var(--label);font-weight:590}
+#axislegend .ax{display:inline-block;width:14px;font-weight:700}
+#axislegend .ax.x{color:#ff9f0a}#axislegend .ax.y{color:#30d158}#axislegend .ax.z{color:#64d2ff}
+#hoverlabel{position:absolute;pointer-events:none;background:var(--panel2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--sep2);border-radius:8px;padding:6px 10px;font-size:12.5px;max-width:340px;display:none;z-index:5;
+  box-shadow:0 8px 28px rgba(0,0,0,.5)}
+#hoverlabel .meta{color:var(--label2);font-size:11px;margin-top:2px}
+
+/* timeline */
+#timeline{height:62px;flex:none;background:var(--panel);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-top:1px solid var(--sep);position:relative;display:none}
+#tlcanvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#tlhint{position:absolute;right:12px;top:5px;font-size:10.5px;color:var(--label3);pointer-events:none}
+
+/* reader */
+#reader{width:0;flex:none;background:var(--panel);backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);
+  border-left:1px solid var(--sep);overflow:hidden;transition:width .22s cubic-bezier(.3,.9,.4,1);display:flex;flex-direction:column;position:relative;z-index:20}
+#reader.open{width:460px}
+#rhead{padding:14px 16px 12px;border-bottom:1px solid var(--sep);flex:none}
+#rhead h2{font-size:16px;line-height:1.3;font-family:var(--ny);font-weight:700;padding-right:26px}
+#rmeta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;font-size:11.5px;color:var(--label2);align-items:center}
+.badge{background:var(--fill);border-radius:5px;padding:1.5px 8px;font-size:10.5px;font-weight:590;letter-spacing:.2px}
+#ractions{display:flex;gap:7px;margin-top:11px}
+#ractions button{font-size:12px;padding:4px 10px}
+#rbody{flex:1;overflow-y:auto;padding:14px 16px 40px}
+.msg{margin-bottom:16px}
+.msg .who{font-size:10.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--label3);margin-bottom:4px}
+.msg .who.user{color:var(--accent)}
+.msg .body{font-family:var(--ny);font-size:14.5px;line-height:1.58;white-space:pre-wrap;word-wrap:break-word;color:var(--label)}
+.msg .body code{font-family:var(--mono);font-size:12px;background:var(--fill);padding:1px 5px;border-radius:4px}
+.msg .body pre{font-family:var(--mono);font-size:11.5px;line-height:1.5;background:rgba(0,0,0,.35);border:1px solid var(--sep);
+  border-radius:8px;padding:9px 11px;overflow-x:auto;white-space:pre;margin:7px 0}
+#rsimilar{border-top:1px solid var(--sep);padding:11px 16px;flex:none;max-height:180px;overflow-y:auto}
+#rsimilar h4{font-size:11px;font-weight:600;color:var(--label2);margin-bottom:7px}
+.simitem{display:flex;gap:9px;align-items:baseline;padding:3px 0;cursor:default;font-size:12.5px}
+.simitem:hover .t{color:var(--accent)}
+.simitem .pct{color:var(--label3);font-size:10.5px;flex:none;width:32px;font-variant-numeric:tabular-nums}
+.simitem .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rclose{position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;background:var(--fill);
+  display:flex;align-items:center;justify-content:center;padding:0}
+#rclose svg{width:10px;height:10px;stroke:var(--label2);stroke-width:2;stroke-linecap:round}
+#rclose:hover{background:var(--fill-hover)}
+
+/* empty state */
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:10}
+#empty .box{max-width:600px;padding:34px 38px;background:var(--panel);backdrop-filter:blur(28px) saturate(1.5);
+  -webkit-backdrop-filter:blur(28px) saturate(1.5);border:1px solid var(--sep);border-radius:14px;text-align:left;
+  box-shadow:0 22px 70px rgba(0,0,0,.55)}
+#empty h1{font-family:var(--ny);font-size:27px;font-weight:700;margin-bottom:8px;letter-spacing:.1px}
+#empty p{color:var(--label2);margin-bottom:16px;line-height:1.55;font-size:13.5px}
+#empty .drop{border:1.5px dashed var(--sep2);border-radius:var(--r-panel);padding:20px;text-align:center;color:var(--label2);margin-bottom:16px;font-size:12.5px}
+#empty .drop b{color:var(--label)}
+#empty .btns{display:flex;gap:8px;flex-wrap:wrap}
+#empty .fine{font-size:11.5px;color:var(--label3);margin-top:16px;margin-bottom:0}
+#dropveil{position:absolute;inset:10px;background:rgba(10,10,12,.82);backdrop-filter:blur(6px);border:2px dashed var(--accent);
+  border-radius:14px;z-index:40;display:none;align-items:center;justify-content:center;font-size:16px;font-weight:590;color:var(--accent);pointer-events:none}
+#dropveil.on{display:flex}
+#webglfail{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:9;color:var(--label2);font-size:13px;text-align:center;padding:40px}
+
+/* toast + modal */
+#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:80px;background:var(--panel2);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);border:1px solid var(--sep);border-radius:10px;padding:9px 15px;font-size:12.5px;
+  display:none;z-index:50;max-width:70%;box-shadow:0 10px 34px rgba(0,0,0,.5)}
+#toast.on{display:block}
+#toast .bar{height:3px;background:var(--fill);border-radius:2px;margin-top:7px;overflow:hidden;display:none}
+#toast .bar i{display:block;height:100%;background:var(--accent);width:0%}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:center;justify-content:center}
+.modal.on{display:flex}
+.modal .inner{background:var(--panel-solid);border:1px solid var(--sep);border-radius:12px;max-width:640px;max-height:80%;
+  overflow-y:auto;padding:26px 30px;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+.modal h2{font-family:var(--ny);font-size:21px;margin-bottom:10px}
+.modal h3{font-size:12px;font-weight:600;color:var(--accent);margin:16px 0 4px}
+.modal p,.modal li{color:var(--label2);font-size:13px;line-height:1.6}
+.modal ul{padding-left:18px}
+.modal .x{float:right;background:none;font-size:15px;color:var(--label3);padding:2px 8px}
+kbd{background:var(--fill);border-radius:4px;padding:1px 6px;font-size:11px;font-family:var(--sf);box-shadow:0 1px 0 rgba(255,255,255,.12) inset}
+
+/* menu */
+.menuwrap{position:relative}
+.menu{position:absolute;top:calc(100% + 5px);right:0;background:var(--panel2);backdrop-filter:blur(28px) saturate(1.6);
+  -webkit-backdrop-filter:blur(28px) saturate(1.6);border:1px solid var(--sep);border-radius:8px;min-width:230px;z-index:45;
+  display:none;box-shadow:0 12px 40px rgba(0,0,0,.5);padding:4px}
+.menu.on{display:block}
+.menu button{display:block;width:100%;text-align:left;background:none;border-radius:5px;padding:5.5px 10px;font-size:13px}
+.menu button:hover{background:var(--accent);color:#fff}
+.menu hr{border:none;border-top:1px solid var(--sep);margin:4px 8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div id="logo">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="4" cy="14" r="2" fill="var(--accent)"/>
+        <circle cx="10" cy="4" r="1.6" fill="var(--label2)"/>
+        <circle cx="16" cy="11" r="2.4" fill="var(--label)"/>
+        <circle cx="11" cy="16" r="1.2" fill="var(--label2)"/>
+        <path d="M4 14 L10 4 L16 11 L11 16 Z" stroke="var(--label3)" stroke-width=".7" fill="none"/>
+      </svg>
+      Constellate <span class="sub">every conversation, one map</span>
+    </div>
+    <button id="btn-side" class="icnbtn ghost" title="Toggle sidebar"><svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><line x1="6" y1="2.5" x2="6" y2="13.5"/></svg></button>
+    <div id="searchbox"><svg class="mag" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6"/><line x1="10.6" y1="10.6" x2="14" y2="14"/></svg><input id="search" type="search" placeholder="search titles + content  (press /)" autocomplete="off"></div>
+    <span id="counts"></span>
+    <button id="btn-import">Import</button>
+    <div class="menuwrap">
+      <button id="btn-export">Export ▾</button>
+      <div class="menu" id="exportmenu">
+        <button data-act="obsidian">Obsidian vault (.zip of markdown)</button>
+        <button data-act="snapshot">Snapshot (.json — re-importable)</button>
+        <hr>
+        <button data-act="clear" style="color:var(--danger)">Erase all local data…</button>
+      </div>
+    </div>
+    <button id="btn-help" class="icnbtn ghost" title="Guide"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4"/><path d="M6.1 6.1a1.9 1.9 0 1 1 2.7 1.8c-.5.3-.8.7-.8 1.2v.2"/><line x1="8" y1="11.5" x2="8" y2="11.6"/></svg></button>
+    <input id="filepick" type="file" multiple style="display:none" accept=".zip,.json,.jsonl,.md,.txt,.html">
+  </div>
+
+  <div id="main">
+    <div id="side">
+      <div class="sect" id="sect-view">
+        <h3>View</h3>
+        <div class="seg" id="layoutseg"><button data-l="galaxy" class="on">Galaxy</button><button data-l="axes">Axes</button></div>
+        <div class="row"><span>Color by</span>
+          <select id="colormode"><option value="provider">provider</option><option value="cluster">topic cluster</option><option value="age">age</option></select>
+        </div>
+        <label class="row"><span>Labels</span><input type="checkbox" id="opt-labels" checked></label>
+        <div class="slider-lab"><span>link strength ≥ <b id="thresh-val"></b></span></div>
+        <input type="range" id="opt-thresh" min="8" max="55" step="1">
+        <div class="slider-lab"><span>max links per chat: <b id="k-val"></b></span></div>
+        <input type="range" id="opt-k" min="1" max="10" step="1">
+      </div>
+      <div class="sect" id="sect-prov"><h3>Providers</h3><div id="provlist"></div></div>
+      <div class="sect" id="sect-clusters"><h3>Topic clusters</h3><div id="clusterlist"></div></div>
+      <div class="sect"><h3>Folder sync</h3><button id="btn-syncfolder">Connect a folder…</button><div id="syncstatus"></div></div>
+      <div class="sect"><h3>Statistics</h3><div id="statsblock"></div><div class="chips" id="topterms"></div></div>
+    </div>
+
+    <div id="stage">
+      <canvas id="graph"></canvas>
+      <div id="labels3d"></div>
+      <div id="axislegend"></div>
+      <div id="webglfail"></div>
+      <div id="hoverlabel"></div>
+      <div id="empty">
+        <div class="box">
+          <h1>Your entire LLM history, as one universe.</h1>
+          <p>Every conversation becomes a star in a 3D universe. Related chats pull together into constellations, linked by meaning, computed entirely on this machine. Or switch to Axes and read position directly: time across, topics up and out. Nothing you drop here ever leaves your computer.</p>
+          <div class="drop">Drop provider export files anywhere on this window<br><b>ChatGPT&nbsp;.zip · Claude&nbsp;.zip · Gemini Takeout&nbsp;.json · Markdown · snapshots</b></div>
+          <div class="btns">
+            <button class="primary" id="btn-import2">Import files…</button>
+            <button id="btn-demo">Load demo universe</button>
+            <button id="btn-help2">How do I export my data?</button>
+          </div>
+          <p class="fine">Local-first: parsing, linking and rendering all happen in this tab. No uploads, no accounts, no telemetry. Data persists in this browser until you erase it.</p>
+        </div>
+      </div>
+      <div id="toast"><span id="toastmsg"></span><div class="bar"><i></i></div></div>
+      <div id="dropveil">release to import</div>
+    </div>
+
+    <div id="reader">
+      <button id="rclose" title="Close"><svg viewBox="0 0 10 10"><line x1="1.5" y1="1.5" x2="8.5" y2="8.5"/><line x1="8.5" y1="1.5" x2="1.5" y2="8.5"/></svg></button>
+      <div id="rhead"><h2 id="rtitle"></h2><div id="rmeta"></div><div id="ractions">
+        <button id="btn-focus">Focus in graph</button>
+        <button id="btn-copymd">Copy as Markdown</button>
+      </div></div>
+      <div id="rbody"></div>
+      <div id="rsimilar"></div>
+    </div>
+  </div>
+
+  <div id="timeline"><canvas id="tlcanvas"></canvas><span id="tlhint">drag to filter a time range · double-click to clear</span></div>
+</div>
+
+<div class="modal" id="helpmodal"><div class="inner">
+  <button class="x" onclick="document.getElementById('helpmodal').classList.remove('on')">✕</button>
+  <h2>Getting your data in</h2>
+  <p>Constellate reads the official export files from each provider. Exports must be requested by you while logged in — no tool can do that part for you.</p>
+  <h3>ChatGPT</h3><p>chatgpt.com → Settings → Data Controls → <b>Export data</b>. OpenAI emails you a .zip. Drop the whole zip here.</p>
+  <h3>Claude</h3><p>claude.ai → Settings → Privacy → <b>Export data</b>. Anthropic emails you a link to a .zip. Drop the whole zip here.</p>
+  <h3>Gemini</h3><p>takeout.google.com → deselect all → select <b>My Activity</b> → under "Multiple formats" choose <b>JSON</b> → filter to Gemini Apps. Drop MyActivity.json (or the zip) here. Google's export contains your prompts (and sometimes summaries), not full replies — Google's limitation, not this tool's.</p>
+  <h3>Grok / DeepSeek / Perplexity / local models</h3><p>Use each app's export where offered, or a capture extension that saves markdown, then drop the .md files or folder here. Anything in Constellate's snapshot format (see README) also imports directly.</p>
+  <h3>The 3D map</h3><p><b>Galaxy</b> is force‑directed: chats that share meaning pull together, so proximity is similarity. <b>Axes</b> pins every chat to legible coordinates — X is time; Y and Z are the two strongest topic contrasts in your corpus, labeled at each pole of the axis.</p>
+  <h3>Folder sync (Chrome/Edge)</h3><p>Connect a folder and Constellate watches it: exports dropped there import automatically (at launch and every minute), and a snapshot backup is written back after every import. Pair it with a scheduled export and the map maintains itself.</p>
+  <h3>Keyboard</h3>
+  <ul><li><kbd>/</kbd> search · <kbd>Esc</kbd> close panel / clear search</li>
+  <li>Drag to orbit · Shift‑drag or right‑drag to pan · scroll to zoom</li>
+  <li>Click a star to read the conversation; hover to see its constellation</li></ul>
+  <h3>Privacy</h3>
+  <p>Everything is computed in this tab: unzipping, parsing, similarity linking, rendering. There is no server. Data is cached in this browser's IndexedDB; "Erase all local data" removes it completely.</p>
+</div></div>
+
+<script src="./vendor/three.min.js"></script>
+<script>
+"use strict";
+/* ================================================================
+   Constellate — a local-first map of your entire LLM chat history.
+   Single file, no dependencies, no network. See README.md.
+   ================================================================ */
+/* ---------------- PURE-START (parsers + linker, node-testable) ---------------- */
+
+const dec = new TextDecoder(), enc = new TextEncoder();
+
+function u16(b,o){ return b[o] | b[o+1]<<8; }
+function u32(b,o){ return (b[o] | b[o+1]<<8 | b[o+2]<<16 | b[o+3]<<24) >>> 0; }
+function u64(b,o){ return u32(b,o) + u32(b,o+4)*4294967296; }
+
+async function inflateRaw(u8){
+  const ds = new DecompressionStream("deflate-raw");
+  const stream = new Blob([u8]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+// Minimal zip reader: central directory walk, stored + deflate, zip64-aware.
+// want(name) lets callers skip media blobs without inflating them.
+async function unzip(buf, want){
+  const b = new Uint8Array(buf);
+  let eocd = -1;
+  for (let i = b.length-22; i >= Math.max(0, b.length-22-65536); i--){
+    if (u32(b,i) === 0x06054b50){ eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("not a zip file");
+  let count = u16(b, eocd+10), cdOff = u32(b, eocd+16);
+  if (count === 0xffff || cdOff === 0xffffffff){          // zip64
+    for (let i = eocd-20; i >= Math.max(0, eocd-20-1024); i--){
+      if (u32(b,i) === 0x07064b50){
+        const z = u64(b, i+8);
+        if (u32(b,z) === 0x06064b50){ count = u64(b,z+32); cdOff = u64(b,z+48); }
+        break;
+      }
+    }
+  }
+  const out = [];
+  let p = cdOff;
+  for (let n = 0; n < count && p+46 <= b.length; n++){
+    if (u32(b,p) !== 0x02014b50) break;
+    const method = u16(b,p+10), nameLen = u16(b,p+28), extraLen = u16(b,p+30), cmtLen = u16(b,p+32);
+    let csize = u32(b,p+20), usize = u32(b,p+24), lho = u32(b,p+42);
+    const name = dec.decode(b.subarray(p+46, p+46+nameLen));
+    // zip64 extra field
+    if (csize === 0xffffffff || usize === 0xffffffff || lho === 0xffffffff){
+      let e = p+46+nameLen; const eEnd = e+extraLen;
+      while (e+4 <= eEnd){
+        const id = u16(b,e), sz = u16(b,e+2); let f = e+4;
+        if (id === 1){
+          if (usize === 0xffffffff){ usize = u64(b,f); f += 8; }
+          if (csize === 0xffffffff){ csize = u64(b,f); f += 8; }
+          if (lho === 0xffffffff){ lho = u64(b,f); f += 8; }
+        }
+        e += 4+sz;
+      }
+    }
+    p += 46 + nameLen + extraLen + cmtLen;
+    if (name.endsWith("/") || usize === 0) continue;
+    if (want && !want(name)) continue;
+    if (u32(b,lho) !== 0x04034b50) continue;
+    const dataOff = lho + 30 + u16(b,lho+26) + u16(b,lho+28);
+    const raw = b.subarray(dataOff, dataOff+csize);
+    let data;
+    if (method === 0) data = raw;
+    else if (method === 8) data = await inflateRaw(raw);
+    else continue;
+    out.push({ name, data });
+  }
+  return out;
+}
+
+// Store-only zip writer (for the Obsidian vault export).
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++){
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c;
+  }
+  return t;
+})();
+function crc32(u8){
+  let c = 0xffffffff;
+  for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function zipStore(files){    // files: [{name, text}]
+  const parts = [], central = [];
+  let off = 0;
+  const put32 = (a,v)=>a.push(v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255);
+  const put16 = (a,v)=>a.push(v&255,(v>>>8)&255);
+  for (const f of files){
+    const nm = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    const h = [];
+    put32(h,0x04034b50); put16(h,20); put16(h,0x0800); put16(h,0); put16(h,0); put16(h,0);
+    put32(h,crc); put32(h,data.length); put32(h,data.length); put16(h,nm.length); put16(h,0);
+    parts.push(new Uint8Array(h), nm, data);
+    const c = [];
+    put32(c,0x02014b50); put16(c,20); put16(c,20); put16(c,0x0800); put16(c,0); put16(c,0); put16(c,0);
+    put32(c,crc); put32(c,data.length); put32(c,data.length); put16(c,nm.length);
+    put16(c,0); put16(c,0); put16(c,0); put16(c,0); put32(c,0); put32(c,off);
+    central.push(new Uint8Array(c), nm);
+    off += 30 + nm.length + data.length;
+  }
+  const cdStart = off;
+  let cdLen = 0;
+  for (const c of central) cdLen += c.length;
+  const e = [];
+  put32(e,0x06054b50); put16(e,0); put16(e,0); put16(e,files.length); put16(e,files.length);
+  put32(e,cdLen); put32(e,cdStart); put16(e,0);
+  const total = off + cdLen + e.length;
+  const out = new Uint8Array(total);
+  let w = 0;
+  for (const p of [...parts, ...central, new Uint8Array(e)]){ out.set(p,w); w += p.length; }
+  return out;
+}
+
+/* ---------------- provider parsers → unified schema ----------------
+   conv: { id, provider, title, model, created, updated, messages:[{role,text,ts}] }
+   times in ms epoch. role: user | assistant | system | tool
+--------------------------------------------------------------------- */
+
+function hashId(s){
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h<<5)+h+s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function toMs(t){
+  if (t == null) return 0;
+  if (typeof t === "number") return t > 3e10 ? Math.round(t) : Math.round(t*1000);
+  const d = Date.parse(t);
+  return isNaN(d) ? 0 : d;
+}
+function finishConv(c){
+  c.messages = c.messages.filter(m => m.text && m.text.trim());
+  c.msgCount = c.messages.length;
+  c.words = 0;
+  for (const m of c.messages) c.words += m.text.split(/\s+/).length;
+  if (!c.title) c.title = (c.messages[0]?.text || "untitled").slice(0,60);
+  if (!c.created) c.created = c.messages[0]?.ts || 0;
+  if (!c.updated) c.updated = c.messages[c.messages.length-1]?.ts || c.created;
+  return c;
+}
+
+function parseChatGPT(json){
+  const arr = Array.isArray(json) ? json : (json.conversations || []);
+  const convs = [];
+  for (const c of arr){
+    if (!c || !c.mapping) continue;
+    let model = "";
+    const nodes = [];
+    // canonical thread: walk up from current_node; fall back to every node by time
+    let chain = [];
+    if (c.current_node && c.mapping[c.current_node]){
+      let id = c.current_node;
+      while (id && c.mapping[id]){ chain.push(c.mapping[id]); id = c.mapping[id].parent; }
+      chain.reverse();
+    }
+    if (chain.length < 2){
+      chain = Object.values(c.mapping);
+      chain.sort((a,b)=>(a.message?.create_time||0)-(b.message?.create_time||0));
+    }
+    for (const n of chain){
+      const m = n.message;
+      if (!m || !m.content) continue;
+      if (m.metadata && m.metadata.model_slug) model = m.metadata.model_slug;
+      const role = m.author?.role || "assistant";
+      if (role === "system" && !(m.metadata && m.metadata.is_user_system_message)) continue;
+      const ct = m.content.content_type;
+      let text = "";
+      if (ct === "text" || ct === "multimodal_text"){
+        text = (m.content.parts||[]).map(p =>
+          typeof p === "string" ? p :
+          p && p.content_type === "audio_transcription" ? p.text||"" :
+          p && p.asset_pointer ? "[image]" : ""
+        ).join("\n").trim();
+      } else if (ct === "code"){
+        text = m.content.text ? "```\n"+m.content.text+"\n```" : "";
+      } else if (ct === "execution_output"){
+        text = m.content.text ? "```output\n"+m.content.text+"\n```" : "";
+      } else if (ct === "user_editable_context" || ct === "model_editable_context"){
+        continue;
+      } else if (m.content.text){
+        text = m.content.text;
+      }
+      if (!text) continue;
+      nodes.push({ role: role==="tool"?"tool":role, text, ts: toMs(m.create_time) });
+    }
+    convs.push(finishConv({
+      id: "chatgpt:" + (c.conversation_id || c.id || hashId(c.title + c.create_time)),
+      provider: "chatgpt", title: c.title || "", model,
+      created: toMs(c.create_time), updated: toMs(c.update_time), messages: nodes
+    }));
+  }
+  return convs;
+}
+
+function parseClaude(json){
+  const arr = Array.isArray(json) ? json : (json.conversations || []);
+  const convs = [];
+  for (const c of arr){
+    if (!c || !Array.isArray(c.chat_messages)) continue;
+    const msgs = [];
+    for (const m of c.chat_messages){
+      let text = m.text || "";
+      if (!text && Array.isArray(m.content)){
+        text = m.content.filter(p=>p && p.type==="text" && p.text).map(p=>p.text).join("\n");
+      }
+      if (!text.trim()) continue;
+      msgs.push({ role: m.sender === "human" ? "user" : "assistant", text, ts: toMs(m.created_at) });
+    }
+    convs.push(finishConv({
+      id: "claude:" + (c.uuid || hashId((c.name||"") + c.created_at)),
+      provider: "claude", title: c.name || "", model: c.model || "",
+      created: toMs(c.created_at), updated: toMs(c.updated_at), messages: msgs
+    }));
+  }
+  return convs;
+}
+
+// Google Takeout MyActivity.json — prompts only (Google omits replies).
+// Consecutive activity within 40 min groups into one session.
+// Takeout subtitles are usually attachment metadata ("Attached 1 file.",
+// "-  Screenshot … .png"), not the assistant's reply. Ingesting them made
+// hundreds of unrelated chats share png/screenshot/file vocabulary and TF-IDF
+// linked them into one giant fake topic; keep only subtitles that read as prose.
+const GEMINI_ATTACH_RE = /^(attached\s+\d+\s+file|-\s)/i;
+const GEMINI_FILENAME_RE = /^\S[^\n]*\.(png|jpe?g|webp|gif|heic|pdf|docx?|txt)\s*$/i;
+function geminiSubtitleIsProse(s){
+  const t = s.trim();
+  return !!t && !GEMINI_ATTACH_RE.test(t) && !GEMINI_FILENAME_RE.test(t);
+}
+
+function parseGeminiTakeout(json){
+  const arr = Array.isArray(json) ? json : [];
+  const items = arr
+    .filter(a => a && /gemini|bard/i.test(a.header||""))
+    .map(a => {
+      const subs = (a.subtitles||[]).map(s=>s&&s.name).filter(Boolean);
+      const prose = subs.filter(geminiSubtitleIsProse);
+      let text = (a.title||"").replace(/^(Prompted|Imported prompt)\s+/i,"").trim();
+      // attachment-only entries still count as a turn, without filename vocabulary
+      if (!text && prose.length < subs.length) text = "[attachment]";
+      return { text, ts: toMs(a.time), extra: prose.join("\n") };
+    })
+    .filter(a => a.text && !/^used gemini/i.test(a.text))
+    .sort((a,b)=>a.ts-b.ts);
+  const convs = [];
+  let cur = null;
+  for (const it of items){
+    if (!cur || it.ts - cur.last > 40*60*1000){
+      if (cur) convs.push(cur.conv);
+      cur = { last: it.ts, conv: { id:"gemini:"+hashId(it.text+it.ts), provider:"gemini",
+              title: it.text.slice(0,60), model:"", created: it.ts, updated: it.ts, messages: [] } };
+    }
+    cur.conv.messages.push({ role:"user", text: it.text, ts: it.ts });
+    if (it.extra) cur.conv.messages.push({ role:"assistant", text: it.extra, ts: it.ts });
+    cur.last = it.ts; cur.conv.updated = it.ts;
+  }
+  if (cur) convs.push(cur.conv);
+  return convs.map(finishConv);
+}
+
+// Constellate snapshot / universal format:
+// { app?, conversations:[{ id?, title, provider?, model?, created, updated?, messages:[{role,text,ts?}] }] }
+function parseUniversal(json){
+  const arr = Array.isArray(json) ? json : (json.conversations || []);
+  const convs = [];
+  for (const c of arr){
+    if (!c || !Array.isArray(c.messages)) continue;
+    const provider = (c.provider || "other").toLowerCase();
+    convs.push(finishConv({
+      id: c.id ? String(c.id).includes(":") ? String(c.id) : provider+":"+c.id
+               : provider+":"+hashId((c.title||"")+(c.created||"")),
+      provider, title: c.title || "", model: c.model || "",
+      created: toMs(c.created), updated: toMs(c.updated),
+      messages: c.messages.map(m => ({
+        role: /user|human/i.test(m.role||"") ? "user" : /system/i.test(m.role||"") ? "system"
+            : /tool/i.test(m.role||"") ? "tool" : "assistant",
+        text: String(m.text ?? m.content ?? ""), ts: toMs(m.ts ?? m.created ?? m.time)
+      }))
+    }));
+  }
+  return convs;
+}
+
+// Markdown: optional frontmatter; body split on role headings if present.
+function parseMarkdown(name, text){
+  let title = name.replace(/\.(md|txt)$/i,"").replace(/[_-]+/g," ").trim();
+  let provider = "markdown", model = "", created = 0;
+  let body = text;
+  const fm = text.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (fm){
+    body = text.slice(fm[0].length);
+    for (const line of fm[1].split("\n")){
+      const m = line.match(/^(\w[\w ]*):\s*(.+)$/);
+      if (!m) continue;
+      const k = m[1].toLowerCase(), v = m[2].trim().replace(/^["']|["']$/g,"");
+      if (k === "title") title = v;
+      else if (k === "provider" || k === "source") provider = v.toLowerCase();
+      else if (k === "model") model = v;
+      else if (k === "date" || k === "created" || k === "create_time") created = toMs(v);
+    }
+  }
+  const h1 = body.match(/^#\s+(.+)$/m);
+  if (h1 && title.length < 4) title = h1[1].trim();
+  const splitter = /^(?:#{1,4}\s*|\*\*)(user|you|human|prompt|assistant|ai|claude|chatgpt|gpt|gemini|model|response)\b[:*\s]*(?:\*\*)?\s*$/gim;
+  const msgs = [];
+  let last = 0, lastRole = null, m2;
+  while ((m2 = splitter.exec(body))){
+    const chunk = body.slice(last, m2.index).trim();
+    if (chunk && lastRole) msgs.push({ role: lastRole, text: chunk, ts: created });
+    lastRole = /user|you|human|prompt/i.test(m2[1]) ? "user" : "assistant";
+    last = m2.index + m2[0].length;
+  }
+  const tail = body.slice(last).trim();
+  if (tail && lastRole) msgs.push({ role: lastRole, text: tail, ts: created });
+  if (!msgs.length && body.trim()) msgs.push({ role: "user", text: body.trim(), ts: created });
+  return [finishConv({
+    id: provider+":"+hashId(title+created+body.length),
+    provider, title, model, created, updated: created, messages: msgs
+  })];
+}
+
+// Route a single file (already unzipped) to the right parser.
+function parseFile(name, content){
+  const base = name.split("/").pop().toLowerCase();
+  if (/\.(md|txt)$/.test(base)) return { convs: parseMarkdown(name.split("/").pop(), content), kind: "markdown" };
+  if (/\.jsonl$/.test(base)){
+    const convs = [];
+    for (const line of content.split("\n")){
+      const t = line.trim();
+      if (!t) continue;
+      try { convs.push(...parseUniversal([JSON.parse(t)])); } catch(e){}
+    }
+    return { convs, kind: "jsonl" };
+  }
+  if (!/\.json$/.test(base)) return { convs: [], kind: "skip" };
+  let json;
+  try { json = JSON.parse(content); } catch(e){ return { convs: [], kind: "bad-json" }; }
+  // sniff the shape
+  const first = Array.isArray(json) ? json[0] : null;
+  if (first && first.mapping) return { convs: parseChatGPT(json), kind: "chatgpt" };
+  if (first && first.chat_messages) return { convs: parseClaude(json), kind: "claude" };
+  if (first && first.header && /gemini|bard/i.test(first.header)) return { convs: parseGeminiTakeout(json), kind: "gemini" };
+  if (first && Array.isArray(first.messages)) return { convs: parseUniversal(json), kind: "universal" };
+  if (json && Array.isArray(json.conversations)){
+    const f2 = json.conversations[0];
+    if (f2 && f2.mapping) return { convs: parseChatGPT(json.conversations), kind: "chatgpt" };
+    if (f2 && f2.chat_messages) return { convs: parseClaude(json.conversations), kind: "claude" };
+    return { convs: parseUniversal(json), kind: "universal" };
+  }
+  return { convs: [], kind: "unknown" };
+}
+
+const PARSE_WANT = n => /\.(json|jsonl|md|txt)$/i.test(n) && !/__MACOSX|\.DS_Store/.test(n)
+  && !/(^|\/)(user|message_feedback|shared_conversations|model_comparisons|chat\.html|users|projects|memories)\.json$/i.test(n);
+
+/* ---------------- semantic linker: TF-IDF cosine, no cloud ---------------- */
+
+const STOP = new Set(("a about above after again against all am an and any are aren as at be because been before being below between both but by cant cannot could couldnt did didnt do does doesnt doing dont down during each few for from further had hadnt has hasnt have havent having he hed hell hes her here heres hers herself him himself his how hows i id ill im ive if in into is isnt it its itself lets me more most mustnt my myself no nor not of off on once only or other ought our ours ourselves out over own same shant she shed shell shes should shouldnt so some such than that thats the their theirs them themselves then there theres these they theyd theyll theyre theyve this those through to too under until up very was wasnt we wed well were werent weve what whats when whens where wheres which while who whos whom why whys with wont would wouldnt you youd youll youre youve your yours yourself yourselves "+
+"like just want need get make also one two use using used way thing things really actually something anything trying try can will please help thanks thank hi hello hey ok okay yes yeah sure right now let know think see look looking good great new time first still even much many lot bit maybe question ask asked tell told say said says going go went come back take need needs work works working give given need dont doesnt lets etc eg ie via per vs "+
+"png jpg jpeg webp gif heic pdf screenshot attachment attached upload uploaded file files").split(/\s+/));
+
+function tokenize(text){
+  return text.toLowerCase()
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/[^a-z0-9']+/g, " ")
+    .split(" ")
+    .map(w => w.replace(/'/g,""))
+    .filter(w => w.length >= 3 && w.length <= 24 && !STOP.has(w) && !/^\d+$/.test(w));
+}
+
+// Bounded sample of a conversation's text so huge chats don't dominate compute.
+function convText(c){
+  const parts = [c.title, c.title, c.title];
+  const ms = c.messages;
+  const pick = ms.length <= 8 ? ms : [...ms.slice(0,4), ms[Math.floor(ms.length/2)], ...ms.slice(-3)];
+  let budget = 9000;
+  for (const m of pick){
+    if (budget <= 0) break;
+    const t = m.text.slice(0, Math.min(2200, budget));
+    parts.push(t); budget -= t.length;
+  }
+  return parts.join(" ");
+}
+
+// Builds tf-idf vectors, then for each conversation finds its most similar
+// peers via an inverted index over top terms. Returns edge candidates so the
+// UI can re-filter by threshold/K without recomputing.
+function buildLinks(convs, opts){
+  const K = (opts && opts.k) || 4, TH = (opts && opts.threshold) || 0.18;
+  const N = convs.length;
+  const df = new Map(), docs = [];
+  for (const c of convs){
+    const tf = new Map();
+    for (const w of tokenize(convText(c))) tf.set(w, (tf.get(w)||0)+1);
+    for (const w of tf.keys()) df.set(w, (df.get(w)||0)+1);
+    docs.push(tf);
+  }
+  const maxDf = Math.max(2, Math.floor(N*0.45));
+  const vecs = [], tops = [];
+  for (const tf of docs){
+    const v = new Map();
+    let norm = 0;
+    for (const [w,n] of tf){
+      const d = df.get(w);
+      if (N > 20 && (d > maxDf || d < 1)) continue;
+      const wgt = (1+Math.log(n)) * Math.log(1 + N/d);
+      v.set(w, wgt); norm += wgt*wgt;
+    }
+    norm = Math.sqrt(norm) || 1;
+    for (const [w,x] of v) v.set(w, x/norm);
+    vecs.push(v);
+    tops.push([...v.entries()].sort((a,b)=>b[1]-a[1]).slice(0,16).map(e=>e[0]));
+  }
+  const inv = new Map();
+  tops.forEach((ts,i)=>{ for (const t of ts){ let a = inv.get(t); if (!a) inv.set(t, a=[]); a.push(i); } });
+  const cands = [];    // per-doc: [[j, score] ...] best 12
+  for (let i = 0; i < N; i++){
+    const seen = new Map();
+    for (const t of tops[i]){
+      const bucket = inv.get(t) || [];
+      if (bucket.length > N*0.3 && N > 200) continue;   // degenerate hub term
+      for (const j of bucket) if (j !== i) seen.set(j, 0);
+    }
+    let pool = [...seen.keys()];
+    if (pool.length > 60){
+      for (const j of pool){
+        let s = 0;
+        for (const t of tops[i]){ const x = vecs[j].get(t); if (x) s += x * vecs[i].get(t); }
+        seen.set(j, s);
+      }
+      pool = pool.sort((a,b)=>seen.get(b)-seen.get(a)).slice(0,60);
+    }
+    const scored = [];
+    for (const j of pool){
+      let s = 0;
+      const a = vecs[i].size <= vecs[j].size ? vecs[i] : vecs[j];
+      const b = a === vecs[i] ? vecs[j] : vecs[i];
+      for (const [w,x] of a){ const y = b.get(w); if (y) s += x*y; }
+      if (s > 0.03) scored.push([j, s]);
+    }
+    scored.sort((a,b)=>b[1]-a[1]);
+    cands.push(scored.slice(0,12));
+  }
+  return { cands, edges: edgesFrom(cands, K, TH), vecs, df };
+}
+
+function edgesFrom(cands, K, TH){
+  const pair = new Map();
+  cands.forEach((list,i)=>{
+    let taken = 0;
+    for (const [j,s] of list){
+      if (s < TH || taken >= K) break;
+      const key = i < j ? i+"_"+j : j+"_"+i;
+      const prev = pair.get(key);
+      if (!prev || s > prev.w) pair.set(key, { a: Math.min(i,j), b: Math.max(i,j), w: s });
+      taken++;
+    }
+  });
+  return [...pair.values()];
+}
+
+// Disparity filter (Serrano-Boguna-Vespignani backbone): keep an edge when its
+// weight is a significantly larger share of either endpoint's strength than
+// chance would give it. Null model: a node's strength split uniformly across
+// its k links; then alpha_ij = (1 - w_ij/s_i)^(k_i - 1) is the probability of
+// a share this large arising by chance. Keep if alpha_ij < alpha at either
+// endpoint (union rule); degree-1 nodes keep their only link.
+function disparityFilter(edges, N, alpha){
+  const deg = new Array(N).fill(0), str = new Array(N).fill(0);
+  for (const e of edges){ deg[e.a]++; deg[e.b]++; str[e.a]+=e.w; str[e.b]+=e.w; }
+  const significant = (i, w) => {
+    if (deg[i] <= 1) return true;
+    const p = str[i] > 0 ? w/str[i] : 0;
+    return Math.pow(1-p, deg[i]-1) < alpha;
+  };
+  return edges.filter(e => significant(e.a, e.w) || significant(e.b, e.w));
+}
+
+// Louvain-style community detection over the weighted edge graph; label each
+// community by dominant tf-idf terms. (Connected components collapsed 84% of a
+// real 1,129-chat import into one blob — modularity finds actual topics.)
+// Deterministic: nodes scan in index order, candidate communities in ascending
+// id order, a move needs a gain > 1e-12, ties keep the current community.
+function buildClusters(convs, edges, vecs){
+  const N = convs.length;
+  const adj = new Array(N).fill(null).map(()=>[]);
+  const deg = new Float64Array(N);
+  let m2 = 0;                                   // 2m — twice the total weight
+  for (const e of edges){
+    adj[e.a].push([e.b, e.w]); adj[e.b].push([e.a, e.w]);
+    deg[e.a] += e.w; deg[e.b] += e.w; m2 += 2*e.w;
+  }
+  const comm = new Array(N).fill(0).map((_,i)=>i);
+  const tot = Float64Array.from(deg);           // total degree per community
+  if (m2 > 0){
+    for (let pass = 0; pass < 50; pass++){
+      let moved = false;
+      for (let i = 0; i < N; i++){
+        if (!adj[i].length) continue;
+        const wTo = new Map();                  // community -> edge weight from i
+        for (const [j,w] of adj[i]) if (j !== i) wTo.set(comm[j], (wTo.get(comm[j])||0)+w);
+        const cur = comm[i];
+        tot[cur] -= deg[i];
+        let best = cur, bestGain = (wTo.get(cur)||0) - tot[cur]*deg[i]/m2;
+        const cands = [...wTo.keys()].sort((a,b)=>a-b);
+        for (const c of cands){
+          if (c === cur) continue;
+          const gain = wTo.get(c) - tot[c]*deg[i]/m2;
+          if (gain > bestGain + 1e-12){ bestGain = gain; best = c; }
+        }
+        comm[i] = best;
+        tot[best] += deg[i];
+        if (best !== cur) moved = true;
+      }
+      if (!moved) break;
+    }
+  }
+  const groups = new Map();
+  for (let i = 0; i < N; i++){
+    if (!adj[i].length) continue;
+    let g = groups.get(comm[i]); if (!g) groups.set(comm[i], g = []);
+    g.push(i);
+  }
+  const clusters = [];
+  for (const members of groups.values()){
+    if (members.length < 2) continue;
+    const sum = new Map();
+    for (const i of members) for (const [w,x] of vecs[i]) sum.set(w, (sum.get(w)||0)+x);
+    const label = [...sum.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>e[0]).join(" · ");
+    clusters.push({ label, members });
+  }
+  clusters.sort((a,b)=>b.members.length-a.members.length);
+  const byConv = new Array(N).fill(-1);
+  clusters.forEach((c,ci)=>c.members.forEach(i=>byConv[i]=ci));
+  return { clusters, byConv };
+}
+
+function topTermsGlobal(vecs, n){
+  const sum = new Map();
+  for (const v of vecs) for (const [w,x] of v) sum.set(w, (sum.get(w)||0)+x);
+  return [...sum.entries()].sort((a,b)=>b[1]-a[1]).slice(0,n).map(e=>e[0]);
+}
+
+/* ---------------- demo universe (procedural, seeded) ---------------- */
+
+function demoConvs(){
+  let seed = 42;
+  const rnd = () => (seed = (seed*1103515245+12345) & 0x7fffffff) / 0x7fffffff;
+  const pickN = a => a[Math.floor(rnd()*a.length)];
+  const topics = [
+    ["python data pipeline", "debugging a pandas dataframe merge that drops rows", ["pandas","dataframe","merge","index","groupby","csv","numpy","pipeline","memory","dtype"]],
+    ["react frontend", "refactoring react components and taming useEffect", ["react","component","useeffect","state","props","render","hook","typescript","tailwind","bundle"]],
+    ["career and resume", "rewriting my resume and prepping interviews", ["resume","interview","recruiter","salary","offer","linkedin","portfolio","negotiate","role","experience"]],
+    ["sourdough baking", "why is my sourdough dense and gummy", ["sourdough","starter","hydration","gluten","proof","crumb","levain","flour","bake","oven"]],
+    ["homelab networking", "setting up vlans and a reverse proxy at home", ["vlan","router","proxmox","docker","subnet","firewall","nginx","dns","tailscale","server"]],
+    ["novel writing", "outlining a scifi novel and fixing chapter pacing", ["novel","chapter","protagonist","plot","scene","dialogue","pacing","draft","worldbuilding","editor"]],
+    ["personal finance", "index funds versus paying the mortgage early", ["mortgage","index","funds","interest","budget","savings","invest","retirement","rate","tax"]],
+    ["llm tinkering", "running local models and building rag search", ["ollama","embedding","rag","prompt","tokens","quantized","vector","inference","context","finetune"]]
+  ];
+  const provs = ["chatgpt","chatgpt","chatgpt","claude","claude","gemini","local"];
+  const models = { chatgpt:["gpt-4o","gpt-5","o3"], claude:["claude-sonnet-4","claude-opus-4"], gemini:["gemini-2.5-pro"], local:["llama-3.3-70b","mistral-small"] };
+  const now = Date.now(), out = [];
+  for (let i = 0; i < 150; i++){
+    const t = topics[Math.floor(rnd()*rnd()*topics.length)];
+    const prov = pickN(provs);
+    const created = now - Math.floor(rnd()*rnd()*540)*86400000 - Math.floor(rnd()*86400000);
+    const nmsg = 2 + Math.floor(rnd()*9);
+    const msgs = [];
+    for (let m = 0; m < nmsg; m++){
+      const words = [];
+      for (let w = 0; w < 24+Math.floor(rnd()*70); w++) words.push(pickN(t[2]));
+      msgs.push({ role: m%2 ? "assistant" : "user",
+        text: (m===0 ? t[1]+". " : "") + "Working through "+t[0]+": "+words.join(" ")+".",
+        ts: created + m*60000 });
+    }
+    out.push(finishConv({
+      id: "demo:"+i, provider: prov, model: pickN(models[prov]),
+      title: t[1].slice(0,1).toUpperCase()+t[1].slice(1),
+      created, updated: created+nmsg*60000, messages: msgs
+    }));
+  }
+  return out;
+}
+
+
+// Top-2 principal components of the tf-idf vectors, mean-centered, via power
+// iteration. Gives each conversation coordinates on the corpus's two strongest
+// topic contrasts, plus the dominant terms at each pole for axis labels.
+function pcaProject(vecs){
+  const N = vecs.length || 1;
+  const mean = new Map();
+  for (const v of vecs) for (const [t,x] of v) mean.set(t, (mean.get(t)||0) + x/N);
+  const dot = (v, w) => {
+    let s = 0;
+    const [a, b] = v.size <= w.size ? [v, w] : [w, v];
+    for (const [t,x] of a){ const y = b.get(t); if (y) s += x*y; }
+    return s;
+  };
+  const norm = v => {
+    let s = 0;
+    for (const x of v.values()) s += x*x;
+    s = Math.sqrt(s) || 1;
+    for (const [t,x] of v) v.set(t, x/s);
+    return v;
+  };
+  function component(prev){
+    let v = new Map(), i = 0;
+    for (const t of mean.keys()){ if ((i++ % 5) === 0) v.set(t, Math.sin(i*12.9898)); }
+    if (!v.size) return new Map();
+    norm(v);
+    for (let it = 0; it < 14; it++){
+      const w = new Map();
+      const mv = dot(mean, v);
+      let sumS = 0;
+      for (const d of vecs){
+        const s = dot(d, v) - mv;
+        if (!s) continue;
+        sumS += s;
+        for (const [t,x] of d) w.set(t, (w.get(t)||0) + s*x);
+      }
+      for (const [t,m] of mean){ const cur = (w.get(t)||0) - sumS*m; if (cur) w.set(t, cur); }
+      if (prev){ const p = dot(w, prev); for (const [t,x] of prev) w.set(t, (w.get(t)||0) - p*x); }
+      v = norm(w);
+    }
+    return v;
+  }
+  const v1 = component(null);
+  const v2 = component(v1);
+  const mv1 = dot(mean, v1), mv2 = dot(mean, v2);
+  const coords = vecs.map(d => [dot(d, v1)-mv1, dot(d, v2)-mv2]);
+  const poles = v => {
+    const arr = [...v.entries()].sort((a,b)=>b[1]-a[1]);
+    return { pos: arr.slice(0,3).map(e=>e[0]), neg: arr.slice(-3).map(e=>e[0]).reverse() };
+  };
+  return { coords, ax1: poles(v1), ax2: poles(v2) };
+}
+
+/* ---------------- PURE-END ---------------- */
+if (typeof module !== "undefined" && module.exports){
+  module.exports = { unzip, zipStore, crc32, parseChatGPT, parseClaude, parseGeminiTakeout,
+    parseUniversal, parseMarkdown, parseFile, PARSE_WANT, tokenize, buildLinks, edgesFrom,
+    buildClusters, disparityFilter, topTermsGlobal, demoConvs, finishConv, toMs, hashId, pcaProject };
+}
+/* ---------------- graph: 3D engine (Three.js, vendored locally) ----------------
+   Two layouts:
+   - galaxy: 3D force-directed; proximity = semantic similarity
+   - axes:   X = time, Y = topic axis 1 (PC1), Z = topic axis 2 (PC2)
+------------------------------------------------------------------------------- */
+
+const PROV_COLORS = {
+  chatgpt:"#74aa9c", claude:"#d97757", gemini:"#6c9eeb", grok:"#aab2bd",
+  perplexity:"#20808d", deepseek:"#5b8def", mistral:"#f0912d", copilot:"#9db4c0",
+  local:"#8fbc72", ollama:"#8fbc72", markdown:"#c9b458", other:"#9a938c"
+};
+const CLUSTER_PALETTE = ["#d97757","#74aa9c","#6c9eeb","#c9b458","#8fbc72","#b07aa1",
+  "#e0a458","#20808d","#aab2bd","#cf6a87","#7aa6c2","#a3907c","#88a04b","#c96f5b"];
+const provColor = p => PROV_COLORS[p] || PROV_COLORS.other;
+const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const S = {
+  convs: [], link: null, edges: [], clusters: [], byConv: [],
+  nodes: [], nodeByConv: new Map(),
+  colorMode: "provider", showLabels: true, layoutMode: "galaxy",
+  filters: { providers: new Set(), timeMin: 0, timeMax: Infinity, cluster: -1, search: "" },
+  hovered: -1, selected: -1, searchSet: null,
+  alpha: 0, running: false,
+  K: 4, TH: 0.18,
+  axes: null, axesTargets: null, galaxySnapshot: null
+};
+
+function nodeVisible(n){
+  const c = S.convs[n.ci];
+  if (S.filters.providers.size && !S.filters.providers.has(c.provider)) return false;
+  if (c.created < S.filters.timeMin || c.created > S.filters.timeMax) return false;
+  if (S.filters.cluster >= 0 && S.byConv[n.ci] !== S.filters.cluster) return false;
+  return true;
+}
+
+/* ---- geometry state ---- */
+const G = {
+  N: 0, pos: null, vel: null, vis: null,
+  tween: null,                 // {from, to, t0, dur, thenSim}
+  needsRender: true, edgeKey: ""
+};
+
+function computeAxes(){
+  if (!S.link || !S.convs.length){ S.axes = null; S.axesTargets = null; return; }
+  const pca = pcaProject(S.link.vecs);
+  const times = S.convs.map(c => c.created || 0);
+  const t0 = Math.min(...times), t1 = Math.max(...times) + 1;
+  const scale = (vals, lo, hi) => {                    // robust p05..p95 mapping
+    const sorted = [...vals].sort((a,b)=>a-b);
+    const p = q => sorted[Math.max(0, Math.min(sorted.length-1, Math.floor(q*sorted.length)))];
+    const a = p(0.05), b = p(0.95), span = (b-a) || 1;
+    return vals.map(v => Math.max(lo*1.15, Math.min(hi*1.15, lo + (v-a)/span*(hi-lo))));
+  };
+  const ys = scale(pca.coords.map(c=>c[0]), -420, 420);
+  const zs = scale(pca.coords.map(c=>c[1]), -420, 420);
+  const targets = new Float32Array(S.convs.length*3);
+  for (let i = 0; i < S.convs.length; i++){
+    targets[i*3]   = -720 + ((times[i]-t0)/(t1-t0))*1440;
+    targets[i*3+1] = ys[i];
+    targets[i*3+2] = zs[i];
+  }
+  S.axes = { ax1: pca.ax1, ax2: pca.ax2, t0, t1 };
+  S.axesTargets = targets;
+}
+
+function rebuildNodes(){
+  const N = S.convs.length;
+  G.N = N;
+  S.nodes = []; S.nodeByConv.clear();
+  G.pos = new Float32Array(N*3);
+  G.vel = new Float32Array(N*3);
+  G.vis = new Uint8Array(N);
+  let seed = 1234;
+  const rnd = () => (seed = (seed*1103515245+12345) & 0x7fffffff) / 0x7fffffff - 0.5;
+  for (let i = 0; i < N; i++){
+    const c = S.convs[i];
+    const r = 4 + Math.min(13, Math.sqrt(c.words||1)/8);
+    S.nodes.push({ ci: i, r });
+    S.nodeByConv.set(i, S.nodes[i]);
+    if (S.axesTargets){                       // semantic seed → galaxy converges pre-sorted
+      G.pos[i*3]   = S.axesTargets[i*3]*0.55   + rnd()*120;
+      G.pos[i*3+1] = S.axesTargets[i*3+1]*0.8  + rnd()*120;
+      G.pos[i*3+2] = S.axesTargets[i*3+2]*0.8  + rnd()*120;
+    } else {
+      G.pos[i*3] = rnd()*900; G.pos[i*3+1] = rnd()*900; G.pos[i*3+2] = rnd()*900;
+    }
+  }
+  R.rebuildGeometry();
+  G.edgeKey = "";
+  if (S.layoutMode === "axes" && S.axesTargets) G.pos.set(S.axesTargets);
+  R.updateAxesHelper();
+}
+
+/* ---- 3D force sim: Barnes-Hut octree ---- */
+
+function buildOct(idx){
+  const p = G.pos;
+  let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;
+  for (const i of idx){
+    const x=p[i*3],y=p[i*3+1],z=p[i*3+2];
+    if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; if(z<z0)z0=z; if(z>z1)z1=z;
+  }
+  const s = Math.max(x1-x0, y1-y0, z1-z0) || 1;
+  const mk = (x,y,z,s) => ({x,y,z,s,mass:0,cx:0,cy:0,cz:0,kids:null,pt:-1});
+  const root = mk(x0,y0,z0,s);
+  const place = (q,i) => {
+    const hs = q.s/2;
+    const ix = p[i*3]   >= q.x+hs ? 1:0, iy = p[i*3+1] >= q.y+hs ? 1:0, iz = p[i*3+2] >= q.z+hs ? 1:0;
+    const k = iz*4+iy*2+ix;
+    if (!q.kids[k]) q.kids[k] = mk(q.x+ix*hs, q.y+iy*hs, q.z+iz*hs, hs);
+    return q.kids[k];
+  };
+  for (const i of idx){
+    let q = root;
+    while (true){
+      if (q.pt === -1 && q.kids === null){ q.pt = i; break; }
+      if (q.kids === null){
+        q.kids = [null,null,null,null,null,null,null,null];
+        const old = q.pt; q.pt = -1;
+        place(q, old).pt = old;
+      }
+      q = place(q, i);
+      if (q.s < 1e-3){ q.pt = i; break; }
+    }
+  }
+  (function agg(q){
+    if (q.pt !== -1){
+      const r = S.nodes[q.pt].r;
+      q.mass = r; q.cx = p[q.pt*3]; q.cy = p[q.pt*3+1]; q.cz = p[q.pt*3+2];
+      return;
+    }
+    let m=0,cx=0,cy=0,cz=0;
+    if (q.kids) for (const k of q.kids){ if(!k) continue; agg(k); m+=k.mass; cx+=k.cx*k.mass; cy+=k.cy*k.mass; cz+=k.cz*k.mass; }
+    q.mass = m || 1e-9; q.cx = cx/q.mass; q.cy = cy/q.mass; q.cz = cz/q.mass;
+  })(root);
+  return root;
+}
+
+function tickSim(){
+  const idx = [];
+  for (let i = 0; i < G.N; i++) if (G.vis[i]) idx.push(i);
+  if (!idx.length) return;
+  const p = G.pos, v = G.vel, a = S.alpha;
+  const theta2 = idx.length > 3000 ? 1.69 : 0.9, repel = -320;
+  const root = buildOct(idx);
+  const stack = [];
+  for (const i of idx){
+    let fx=0, fy=0, fz=0;
+    const xi=p[i*3], yi=p[i*3+1], zi=p[i*3+2];
+    stack.length = 0; stack.push(root);
+    while (stack.length){
+      const q = stack.pop();
+      if (!q || q.mass === 0 || q.pt === i) continue;
+      const dx=q.cx-xi, dy=q.cy-yi, dz=q.cz-zi;
+      const d2 = dx*dx+dy*dy+dz*dz + 60;
+      if (q.pt !== -1 || (q.s*q.s)/d2 < theta2){
+        const f = repel*q.mass/d2, d = Math.sqrt(d2);
+        fx += dx/d*f; fy += dy/d*f; fz += dz/d*f;
+      } else if (q.kids){
+        for (const k of q.kids) if (k) stack.push(k);
+      }
+    }
+    v[i*3]   += (fx - xi*0.015)*a;
+    v[i*3+1] += (fy - yi*0.015)*a;
+    v[i*3+2] += (fz - zi*0.015)*a;
+  }
+  for (const e of S.edges){
+    if (!G.vis[e.a] || !G.vis[e.b]) continue;
+    const A=e.a*3, B=e.b*3;
+    const dx=p[B]-p[A], dy=p[B+1]-p[A+1], dz=p[B+2]-p[A+2];
+    const d = Math.sqrt(dx*dx+dy*dy+dz*dz) || 1;
+    const rest = 55 + S.nodes[e.a].r + S.nodes[e.b].r;
+    const f = (d-rest)*0.045*Math.min(1, e.w*3)*a;
+    const ux=dx/d*f, uy=dy/d*f, uz=dz/d*f;
+    v[A]+=ux; v[A+1]+=uy; v[A+2]+=uz; v[B]-=ux; v[B+1]-=uy; v[B+2]-=uz;
+  }
+  const cap = 18;
+  for (const i of idx){
+    for (let k = 0; k < 3; k++){
+      v[i*3+k] *= 0.82;
+      p[i*3+k] += Math.max(-cap, Math.min(cap, v[i*3+k]));
+    }
+  }
+  S.alpha *= 0.986;
+  if (S.alpha < 0.012) S.running = false;
+}
+
+function reheat(a){
+  if (S.layoutMode !== "galaxy"){ G.needsRender = true; return; }
+  S.alpha = Math.max(S.alpha, a || 0.5);
+  S.running = true;
+}
+
+/* ---- renderer ---- */
+
+const canvas = document.getElementById("graph");
+const hoverEl = document.getElementById("hoverlabel");
+const labelBox = document.getElementById("labels3d");
+let CW = 0, CH = 0;
+
+const R = {
+  ok: false, renderer: null, scene: null, camera: null,
+  points: null, lines: null, ringA: null, ringB: null, axesGroup: null,
+  raycaster: null, labelPool: [],
+  cam: { target: new THREE.Vector3(0,0,0), r: 1600, phi: 1.15, theta: 0.55 },
+
+  init(){
+    try {
+      R.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      R.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      R.ok = true;
+    } catch (e){
+      console.error("WebGL unavailable", e);
+      const el = document.getElementById("webglfail");
+      el.style.display = "flex";
+      el.textContent = "This map needs WebGL, which this browser has disabled. Data import and export still work.";
+      return;
+    }
+    R.scene = new THREE.Scene();
+    R.scene.fog = new THREE.FogExp2(0x0a0a0c, 0.00042);
+    R.camera = new THREE.PerspectiveCamera(55, 1, 1, 30000);
+    R.raycaster = new THREE.Raycaster();
+    R.raycaster.params.Points.threshold = 9;
+    R.ringA = R.makeRing(0x0a84ff); R.ringB = R.makeRing(0xffffff);
+    R.applyCamera();
+  },
+
+  makeRing(color){
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const x = c.getContext("2d");
+    x.strokeStyle = "#fff"; x.lineWidth = 5;
+    x.beginPath(); x.arc(32,32,26,0,Math.PI*2); x.stroke();
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(c), color, transparent: true, depthTest: false }));
+    sp.visible = false;
+    R.scene.add(sp);
+    return sp;
+  },
+
+  rebuildGeometry(){
+    if (!R.ok) return;
+    if (R.points){ R.scene.remove(R.points); R.points.geometry.dispose(); R.points.material.dispose(); }
+    if (R.lines){ R.scene.remove(R.lines); R.lines.geometry.dispose(); R.lines.material.dispose(); }
+    const N = G.N;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(G.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute("aColor", new THREE.BufferAttribute(new Float32Array(N*3), 3));
+    geo.setAttribute("aSize",  new THREE.BufferAttribute(new Float32Array(N), 1));
+    geo.setAttribute("aAlpha", new THREE.BufferAttribute(new Float32Array(N), 1));
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { uScale: { value: 600 } },
+      vertexShader: `
+        attribute vec3 aColor; attribute float aSize; attribute float aAlpha;
+        varying vec3 vC; varying float vA;
+        uniform float uScale;
+        void main(){
+          vC = aColor; vA = aAlpha;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aSize * uScale / max(60.0, -mv.z);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        varying vec3 vC; varying float vA;
+        void main(){
+          float r = length(gl_PointCoord - 0.5);
+          float a = (1.0 - smoothstep(0.36, 0.5, r)) * vA;
+          if (a < 0.02) discard;
+          float core = 1.0 - smoothstep(0.0, 0.38, r) * 0.3;
+          gl_FragColor = vec4(vC * core, a);
+        }`
+    });
+    R.points = new THREE.Points(geo, mat);
+    R.points.frustumCulled = false;
+    R.scene.add(R.points);
+    R.lines = null;   // built lazily in syncEdges
+    G.needsRender = true;
+  },
+
+  syncEdges(edgesShown, focusIdx){
+    if (!R.ok) return;
+    const segs = edgesShown.length;
+    if (!R.lines || R.lines.geometry.attributes.position.count !== segs*2){
+      if (R.lines){ R.scene.remove(R.lines); R.lines.geometry.dispose(); R.lines.material.dispose(); }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(segs*6), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(segs*6), 3));
+      R.lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+        vertexColors: true, transparent: true, opacity: 0.5,
+        blending: THREE.AdditiveBlending, depthWrite: false }));
+      R.lines.frustumCulled = false;
+      R.scene.add(R.lines);
+    }
+    const cp = R.lines.geometry.attributes.color.array;
+    const base = new THREE.Color("#8e8e93"), hot = new THREE.Color("#0a84ff");
+    for (let s = 0; s < segs; s++){
+      const e = edgesShown[s];
+      const isHot = focusIdx >= 0 && (e.a === focusIdx || e.b === focusIdx);
+      const c = isHot ? hot : base;
+      const lum = isHot ? 0.9 : Math.min(0.5, 0.10 + e.w*0.7);
+      for (const vtx of [0,1]){
+        cp[s*6+vtx*3]   = c.r*lum;
+        cp[s*6+vtx*3+1] = c.g*lum;
+        cp[s*6+vtx*3+2] = c.b*lum;
+      }
+    }
+    R.lines.geometry.attributes.color.needsUpdate = true;
+    R.lines.userData.edges = edgesShown;
+    R.syncEdgePositions();
+  },
+
+  syncEdgePositions(){
+    if (!R.lines || !R.lines.userData.edges) return;
+    const es = R.lines.userData.edges, pp = R.lines.geometry.attributes.position.array, p = G.pos;
+    for (let s = 0; s < es.length; s++){
+      const A = es[s].a*3, B = es[s].b*3;
+      pp[s*6]=p[A]; pp[s*6+1]=p[A+1]; pp[s*6+2]=p[A+2];
+      pp[s*6+3]=p[B]; pp[s*6+4]=p[B+1]; pp[s*6+5]=p[B+2];
+    }
+    R.lines.geometry.attributes.position.needsUpdate = true;
+  },
+
+  updateAxesHelper(){
+    if (!R.ok) return;
+    if (R.axesGroup){ R.scene.remove(R.axesGroup); }
+    R.axesGroup = new THREE.Group();
+    R.axisLabels = [];
+    if (S.axes){
+      const mkLine = (a, b, color, op) => {
+        const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b)]);
+        R.axesGroup.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: op })));
+      };
+      mkLine([-760,0,0],[760,0,0], 0xff9f0a, .5);
+      mkLine([0,-460,0],[0,460,0], 0x30d158, .5);
+      mkLine([0,0,-460],[0,0,460], 0x64d2ff, .5);
+      const grid = new THREE.GridHelper(1600, 8, 0x2c2c2e, 0x1c1c1e);
+      grid.position.y = -470;
+      grid.material.transparent = true; grid.material.opacity = 0.35;
+      R.axesGroup.add(grid);
+      // year ticks along X
+      const y0 = new Date(S.axes.t0).getFullYear(), y1 = new Date(S.axes.t1).getFullYear();
+      for (let y = y0; y <= y1; y++){
+        const t = new Date(y,0,1).getTime();
+        if (t < S.axes.t0 || t > S.axes.t1) continue;
+        const x = -720 + (t - S.axes.t0)/(S.axes.t1 - S.axes.t0)*1440;
+        mkLine([x,-14,0],[x,14,0], 0xff9f0a, .55);
+        R.axisLabels.push({ p: new THREE.Vector3(x,-34,0), text: String(y) });
+      }
+      const j = terms => terms.slice(0,2).join(" · ");
+      R.axisLabels.push(
+        { p: new THREE.Vector3(790,0,0),  text: "now →" },
+        { p: new THREE.Vector3(-790,0,0), text: "← earliest" },
+        { p: new THREE.Vector3(0,495,0),  text: j(S.axes.ax1.pos) },
+        { p: new THREE.Vector3(0,-495,0), text: j(S.axes.ax1.neg) },
+        { p: new THREE.Vector3(0,0,495),  text: j(S.axes.ax2.pos) },
+        { p: new THREE.Vector3(0,0,-495), text: j(S.axes.ax2.neg) }
+      );
+    }
+    R.axesGroup.visible = S.layoutMode === "axes";
+    R.scene.add(R.axesGroup);
+  },
+
+  applyCamera(){
+    const c = R.cam;
+    c.phi = Math.max(0.08, Math.min(Math.PI-0.08, c.phi));
+    c.r = Math.max(120, Math.min(9000, c.r));
+    R.camera.position.set(
+      c.target.x + c.r * Math.sin(c.phi) * Math.sin(c.theta),
+      c.target.y + c.r * Math.cos(c.phi),
+      c.target.z + c.r * Math.sin(c.phi) * Math.cos(c.theta)
+    );
+    R.camera.lookAt(c.target);
+    G.needsRender = true;
+  },
+
+  resize(){
+    const rect = canvas.getBoundingClientRect();
+    CW = rect.width; CH = rect.height;
+    if (!R.ok) return;
+    R.renderer.setSize(CW, CH, false);
+    R.camera.aspect = CW / CH;
+    R.camera.updateProjectionMatrix();
+    if (R.points) R.points.material.uniforms.uScale.value =
+      (canvas.height / 2) / Math.tan(R.camera.fov * 0.5 * Math.PI / 180);
+    G.needsRender = true;
+  },
+
+  project(v3){
+    const v = v3.clone().project(R.camera);
+    if (v.z > 1) return null;
+    return [ (v.x*0.5+0.5)*CW, (-v.y*0.5+0.5)*CH ];
+  },
+
+  label(i, text, x, y, cls){
+    let el = R.labelPool[i];
+    if (!el){
+      el = document.createElement("div");
+      el.className = "l3d";
+      labelBox.appendChild(el);
+      R.labelPool[i] = el;
+    }
+    el.textContent = text;
+    el.className = "l3d" + (cls ? " "+cls : "");
+    el.style.transform = `translate(-50%,-130%) translate(${x}px,${y}px)`;
+    el.style.display = "block";
+  },
+
+  updateLabels(){
+    let used = 0;
+    const put = (v3, text, cls) => {
+      const pt = R.project(v3);
+      if (!pt || pt[0] < -80 || pt[0] > CW+80 || pt[1] < 0 || pt[1] > CH) return;
+      R.label(used++, text, pt[0], pt[1], cls);
+    };
+    const tmp = new THREE.Vector3();
+    if (S.layoutMode === "axes" && R.axisLabels){
+      for (const al of R.axisLabels) put(al.p, al.text, "axis");
+    }
+    if (S.showLabels && G.N){
+      const show = new Set();
+      if (S.selected >= 0) show.add(S.selected);
+      if (S.searchSet) for (const i of S.searchSet){ show.add(i); if (show.size >= 36) break; }
+      if (!S.searchSet && S.selected < 0){
+        const bySize = S.nodes.filter(n => G.vis[n.ci]).sort((a,b)=>b.r-a.r).slice(0, 22);
+        for (const n of bySize) show.add(n.ci);
+      }
+      for (const i of show){
+        if (!G.vis[i]) continue;
+        tmp.set(G.pos[i*3], G.pos[i*3+1], G.pos[i*3+2]);
+        const dim = S.searchSet && !S.searchSet.has(i);
+        put(tmp, S.convs[i].title.slice(0, 44), dim ? "dim" : "");
+        if (used >= 60) break;
+      }
+    }
+    for (let k = used; k < R.labelPool.length; k++)
+      if (R.labelPool[k]) R.labelPool[k].style.display = "none";
+  },
+
+  render(){
+    if (!R.ok) return;
+    R.renderer.render(R.scene, R.camera);
+    R.updateLabels();
+  }
+};
+
+/* ---- visual sync (colors, visibility, emphasis, edges) ---- */
+
+function ageColor(created){
+  const t = Math.max(0, Math.min(1, (created - (S.ageMin||0)) / (S.ageSpan||1)));
+  return { r: (95 + 160*t)/255 * 0.7 + 0.1, g: (110 + 90*t)/255 * 0.7 + 0.1, b: (200 - 60*t)/255 * 0.7 + 0.1 };
+}
+const colorCache = new Map();
+function rgb(hex){
+  let c = colorCache.get(hex);
+  if (!c){ const n = parseInt(hex.slice(1), 16); c = { r:(n>>16&255)/255, g:(n>>8&255)/255, b:(n&255)/255 }; colorCache.set(hex, c); }
+  return c;
+}
+
+function draw(){
+  if (!R.ok || !R.points){ updateCounts(); return; }
+  const N = G.N;
+  const ac = R.points.geometry.attributes.aColor.array;
+  const as = R.points.geometry.attributes.aSize.array;
+  const aa = R.points.geometry.attributes.aAlpha.array;
+  const focusIdx = S.hovered >= 0 ? S.hovered : S.selected;
+  const neighbors = new Set();
+  if (focusIdx >= 0){
+    neighbors.add(focusIdx);
+    for (const e of S.edges){
+      if (e.a === focusIdx) neighbors.add(e.b);
+      if (e.b === focusIdx) neighbors.add(e.a);
+    }
+  }
+  const dimOthers = focusIdx >= 0 || !!S.searchSet;
+  for (let i = 0; i < N; i++){
+    const n = S.nodes[i];
+    const visible = nodeVisible(n);
+    G.vis[i] = visible ? 1 : 0;
+    let col;
+    const c = S.convs[i];
+    if (S.colorMode === "cluster"){
+      const ci = S.byConv[i];
+      col = ci >= 0 ? rgb(CLUSTER_PALETTE[ci % CLUSTER_PALETTE.length]) : rgb("#48484a");
+    } else if (S.colorMode === "age"){
+      col = ageColor(c.created);
+    } else col = rgb(provColor(c.provider));
+    ac[i*3] = col.r; ac[i*3+1] = col.g; ac[i*3+2] = col.b;
+    as[i] = n.r;
+    let alpha = visible ? 0.95 : 0;
+    if (visible && dimOthers){
+      const emph = (focusIdx >= 0 && neighbors.has(i)) || (S.searchSet && S.searchSet.has(i));
+      alpha = emph ? 1 : 0.10;
+    }
+    aa[i] = alpha;
+  }
+  R.points.geometry.attributes.aColor.needsUpdate = true;
+  R.points.geometry.attributes.aSize.needsUpdate = true;
+  R.points.geometry.attributes.aAlpha.needsUpdate = true;
+
+  // rings
+  const setRing = (ring, idx) => {
+    if (idx >= 0 && G.vis[idx]){
+      ring.position.set(G.pos[idx*3], G.pos[idx*3+1], G.pos[idx*3+2]);
+      const sc = S.nodes[idx].r * 3;
+      ring.scale.set(sc, sc, 1);
+      ring.visible = true;
+    } else ring.visible = false;
+  };
+  setRing(R.ringA, S.selected);
+  setRing(R.ringB, S.hovered !== S.selected ? S.hovered : -1);
+
+  // edges shown: visible both ends; cap for GPU sanity
+  let shown = S.edges.filter(e => G.vis[e.a] && G.vis[e.b]);
+  if (shown.length > 60000) shown = shown.sort((a,b)=>b.w-a.w).slice(0, 60000);
+  const key = shown.length + ":" + focusIdx + ":" + S.edges.length;
+  if (key !== G.edgeKey){ R.syncEdges(shown, focusIdx); G.edgeKey = key; }
+  G.needsRender = true;
+  updateCounts();
+}
+
+/* ---- layout switching ---- */
+
+function startTween(to, thenSim){
+  if (REDUCED_MOTION){ G.pos.set(to); G.tween = null; if (thenSim) reheat(0.25); afterMove(); return; }
+  G.tween = { from: G.pos.slice(), to: to.slice(), t0: performance.now(), dur: 700, thenSim };
+}
+function afterMove(){ R.syncEdgePositions(); G.needsRender = true; }
+
+function setLayout(mode){
+  if (mode === S.layoutMode) return;
+  if (S.layoutMode === "galaxy") S.galaxySnapshot = G.pos.slice();
+  S.layoutMode = mode;
+  S.running = false;
+  document.getElementById("axislegend").style.display = mode === "axes" && S.axes ? "block" : "none";
+  if (R.axesGroup) R.axesGroup.visible = mode === "axes";
+  if (mode === "axes" && S.axesTargets) startTween(S.axesTargets, false);
+  if (mode === "galaxy") startTween(S.galaxySnapshot || G.pos, true);
+  G.needsRender = true;
+}
+
+function buildAxisLegend(){
+  const el = document.getElementById("axislegend");
+  if (!S.axes){ el.style.display = "none"; return; }
+  el.innerHTML = "";
+  const line = (cls, name, desc) => {
+    const d = document.createElement("div");
+    const ax = document.createElement("span"); ax.className = "ax "+cls; ax.textContent = name;
+    d.appendChild(ax);
+    d.appendChild(document.createTextNode(" " + desc));
+    el.appendChild(d);
+  };
+  const j = t => t.slice(0,2).join("·");
+  line("x", "X", "time — when the conversation happened");
+  line("y", "Y", `topic axis 1 — ${j(S.axes.ax1.neg)} ↔ ${j(S.axes.ax1.pos)}`);
+  line("z", "Z", `topic axis 2 — ${j(S.axes.ax2.neg)} ↔ ${j(S.axes.ax2.pos)}`);
+}
+
+/* ---- camera controls + picking ---- */
+
+let pointer = { down: false, moved: false, sx: 0, sy: 0, pan: false };
+
+canvas.addEventListener("pointerdown", e => {
+  canvas.setPointerCapture(e.pointerId);
+  pointer.down = true; pointer.moved = false;
+  pointer.sx = e.clientX; pointer.sy = e.clientY;
+  pointer.pan = e.button === 2 || e.shiftKey || e.metaKey;
+});
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("pointermove", e => {
+  if (pointer.down){
+    const dx = e.clientX - pointer.sx, dy = e.clientY - pointer.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 3) pointer.moved = true;
+    if (pointer.pan){
+      const c = R.cam;
+      const right = new THREE.Vector3().subVectors(R.camera.position, c.target).cross(R.camera.up).normalize();
+      const up = new THREE.Vector3().copy(R.camera.up);
+      c.target.addScaledVector(right, dx * c.r * 0.0011);
+      c.target.addScaledVector(up,    dy * c.r * 0.0011);
+    } else {
+      R.cam.theta -= dx * 0.0044;
+      R.cam.phi   -= dy * 0.0044;
+    }
+    pointer.sx = e.clientX; pointer.sy = e.clientY;
+    R.applyCamera();
+    return;
+  }
+  const hit = pick(e);
+  if (hit !== S.hovered){
+    S.hovered = hit;
+    if (hit >= 0){
+      const c = S.convs[hit];
+      hoverEl.innerHTML = "";
+      const t = document.createElement("div"); t.textContent = c.title;
+      const m = document.createElement("div"); m.className = "meta";
+      m.textContent = `${c.provider}${c.model ? " · "+c.model : ""} · ${c.msgCount} msgs · ${fmtDate(c.created)}`;
+      hoverEl.append(t, m);
+      hoverEl.style.display = "block";
+      canvas.style.cursor = "pointer";
+    } else { hoverEl.style.display = "none"; canvas.style.cursor = ""; }
+    draw();
+  }
+  if (hit >= 0){
+    const rect = canvas.getBoundingClientRect();
+    hoverEl.style.left = Math.min(CW-350, e.clientX-rect.left+14)+"px";
+    hoverEl.style.top = (e.clientY-rect.top+14)+"px";
+  }
+});
+canvas.addEventListener("pointerup", e => {
+  if (!pointer.moved){
+    const hit = pick(e);
+    if (hit >= 0) selectConv(hit);
+    else if (S.selected >= 0){ S.selected = -1; closeReader(); draw(); }
+  }
+  pointer.down = false;
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  R.cam.r *= Math.exp(e.deltaY * 0.00125);
+  R.applyCamera();
+}, { passive: false });
+
+function pick(e){
+  if (!R.ok || !R.points || !G.N) return -1;
+  const rect = canvas.getBoundingClientRect();
+  const nd = { x: ((e.clientX-rect.left)/CW)*2-1, y: -((e.clientY-rect.top)/CH)*2+1 };
+  R.raycaster.setFromCamera(nd, R.camera);
+  R.raycaster.params.Points.threshold = Math.max(6, R.cam.r * 0.008);
+  const hits = R.raycaster.intersectObject(R.points);
+  for (const h of hits){
+    const i = h.index;
+    if (G.vis[i] && (!S.searchSet || S.searchSet.has(i) || S.selected === i)) return i;
+  }
+  for (const h of hits) if (G.vis[h.index]) return h.index;
+  return -1;
+}
+
+function focusNode(ci, zoom){
+  if (ci < 0 || ci >= G.N) return;
+  R.cam.target.set(G.pos[ci*3], G.pos[ci*3+1], G.pos[ci*3+2]);
+  if (zoom) R.cam.r = Math.min(R.cam.r, 560);
+  R.applyCamera();
+}
+function fitView(){
+  let n = 0, cx = 0, cy = 0, cz = 0;
+  for (let i = 0; i < G.N; i++) if (G.vis[i]){ cx += G.pos[i*3]; cy += G.pos[i*3+1]; cz += G.pos[i*3+2]; n++; }
+  if (!n) return;
+  cx/=n; cy/=n; cz/=n;
+  let maxd = 0;
+  for (let i = 0; i < G.N; i++) if (G.vis[i]){
+    const dx=G.pos[i*3]-cx, dy=G.pos[i*3+1]-cy, dz=G.pos[i*3+2]-cz;
+    maxd = Math.max(maxd, dx*dx+dy*dy+dz*dz);
+  }
+  R.cam.target.set(cx, cy, cz);
+  R.cam.r = Math.sqrt(maxd)*2.1 + 260;
+  R.applyCamera();
+}
+
+/* ---- main loop ---- */
+
+function frame(now){
+  let moving = false;
+  if (G.tween){
+    const t = Math.min(1, (now - G.tween.t0) / G.tween.dur);
+    const e = t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+    const { from, to } = G.tween;
+    for (let k = 0; k < G.pos.length; k++) G.pos[k] = from[k] + (to[k]-from[k])*e;
+    if (t >= 1){ const thenSim = G.tween.thenSim; G.tween = null; if (thenSim) reheat(0.3); }
+    moving = true;
+  } else if (S.running && S.layoutMode === "galaxy"){
+    tickSim();
+    moving = true;
+  }
+  if (moving && R.points){
+    R.points.geometry.attributes.position.needsUpdate = true;
+    R.syncEdgePositions();
+    // rings track their nodes
+    if (R.ringA.visible && S.selected >= 0) R.ringA.position.set(G.pos[S.selected*3], G.pos[S.selected*3+1], G.pos[S.selected*3+2]);
+    if (R.ringB.visible && S.hovered >= 0) R.ringB.position.set(G.pos[S.hovered*3], G.pos[S.hovered*3+1], G.pos[S.hovered*3+2]);
+    G.needsRender = true;
+  }
+  if (G.needsRender){ R.render(); G.needsRender = false; }
+  requestAnimationFrame(frame);
+}
+
+function resize(){ R.resize(); if (typeof drawTimeline === "function" && tlBins.length) drawTimeline(); }
+window.addEventListener("resize", resize);
+
+R.init();
+requestAnimationFrame(frame);
+
+/* ---------------- persistence (IndexedDB) ---------------- */
+
+const idb = {
+  db: null,
+  open(){
+    return new Promise((res, rej) => {
+      const rq = indexedDB.open("constellate-v1", 1);
+      rq.onupgradeneeded = () => {
+        rq.result.createObjectStore("convs", { keyPath: "id" });
+        rq.result.createObjectStore("kv");
+      };
+      rq.onsuccess = () => { idb.db = rq.result; res(); };
+      rq.onerror = () => rej(rq.error);
+    });
+  },
+  getAll(){
+    if (!idb.db) return Promise.resolve([]);
+    return new Promise(res => {
+      const rq = idb.db.transaction("convs").objectStore("convs").getAll();
+      rq.onsuccess = () => res(rq.result || []);
+      rq.onerror = () => res([]);
+    });
+  },
+  putAll(convs){
+    if (!idb.db) return Promise.resolve();   // in-memory fallback: session-only
+    return new Promise(res => {
+      const tx = idb.db.transaction("convs", "readwrite");
+      const st = tx.objectStore("convs");
+      for (const c of convs) st.put(c);
+      tx.oncomplete = res; tx.onerror = res;
+    });
+  },
+  clear(){
+    if (!idb.db) return Promise.resolve();
+    return new Promise(res => {
+      const tx = idb.db.transaction(["convs","kv"], "readwrite");
+      tx.objectStore("convs").clear(); tx.objectStore("kv").clear();
+      tx.oncomplete = res; tx.onerror = res;
+    });
+  }
+};
+
+/* ---------------- small helpers ---------------- */
+
+const $ = id => document.getElementById(id);
+const fmtDate = ms => ms ? new Date(ms).toISOString().slice(0,10) : "—";
+const fmtNum = n => n >= 1e6 ? (n/1e6).toFixed(1)+"M" : n >= 1e3 ? (n/1e3).toFixed(1)+"k" : String(n);
+const yieldUI = () => new Promise(r => setTimeout(r, 0));
+
+let toastTimer = null;
+function toast(msg, opts){
+  const t = $("toast");
+  $("toastmsg").textContent = msg;
+  t.querySelector(".bar").style.display = opts && opts.progress != null ? "block" : "none";
+  if (opts && opts.progress != null) t.querySelector(".bar i").style.width = (opts.progress*100)+"%";
+  t.classList.add("on");
+  clearTimeout(toastTimer);
+  if (!opts || !opts.sticky) toastTimer = setTimeout(()=>t.classList.remove("on"), 3200);
+}
+const toastHide = () => $("toast").classList.remove("on");
+
+function escapeHtml(s){
+  return s.replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+}
+// minimal markdown: fences → pre, `x` → code. Everything else stays literal text.
+function renderBody(el, text){
+  const parts = text.split(/```(\w*)\n?([\s\S]*?)```/g);
+  for (let i = 0; i < parts.length; i += 3){
+    if (parts[i]){
+      const span = document.createElement("span");
+      span.innerHTML = escapeHtml(parts[i]).replace(/`([^`\n]+)`/g, "<code>$1</code>");
+      el.appendChild(span);
+    }
+    if (i+2 < parts.length && parts[i+2] !== undefined){
+      const pre = document.createElement("pre");
+      pre.textContent = parts[i+2];
+      el.appendChild(pre);
+    }
+  }
+}
+
+/* ---------------- import pipeline ---------------- */
+
+async function filesFromDataTransfer(dt){
+  const out = [];
+  const walk = async entry => {
+    if (entry.isFile){
+      await new Promise(res => entry.file(f => { out.push(f); res(); }, res));
+    } else if (entry.isDirectory){
+      const rd = entry.createReader();
+      let batch;
+      do {
+        batch = await new Promise(res => rd.readEntries(res, ()=>res([])));
+        for (const e of batch) await walk(e);
+      } while (batch.length);
+    }
+  };
+  if (dt.items && dt.items[0] && dt.items[0].webkitGetAsEntry){
+    const entries = [...dt.items].map(i => i.webkitGetAsEntry()).filter(Boolean);
+    for (const e of entries) await walk(e);
+    if (out.length) return out;
+  }
+  return [...dt.files];
+}
+
+async function importFiles(files){
+  if (!files.length) return;
+  toast("Reading files…", { sticky: true });
+  const found = [];      // {name, convs, kind}
+  let readErrors = 0;
+  for (const f of files){
+    try {
+      if (/\.zip$/i.test(f.name)){
+        toast(`Unpacking ${f.name}…`, { sticky: true });
+        const entries = await unzip(await f.arrayBuffer(), PARSE_WANT);
+        for (const en of entries){
+          const r = parseFile(en.name, dec.decode(en.data));
+          if (r.convs.length) found.push({ name: f.name+"/"+en.name, ...r });
+        }
+      } else {
+        const r = parseFile(f.name, await f.text());
+        if (r.convs.length) found.push({ name: f.name, ...r });
+      }
+    } catch (err){
+      console.error("import failed for", f.name, err);
+      readErrors++;
+    }
+    await yieldUI();
+  }
+  const incoming = found.flatMap(r => r.convs);
+  if (!incoming.length){
+    toast(readErrors ? "Couldn't read those files — see console." : "No conversations found in those files.");
+    return;
+  }
+  const byId = new Map(S.convs.map(c => [c.id, c]));
+  let added = 0, updated = 0;
+  for (const c of incoming){
+    const prev = byId.get(c.id);
+    if (!prev){ byId.set(c.id, c); added++; }
+    else if ((c.updated||0) > (prev.updated||0)){ byId.set(c.id, c); updated++; }
+  }
+  S.convs = [...byId.values()].sort((a,b)=>a.created-b.created);
+  await idb.putAll(S.convs);
+  const kinds = [...new Set(found.map(r => r.kind))].join(", ");
+  toast(`Imported ${added} new${updated ? ", updated "+updated : ""} (${kinds}). Linking…`, { sticky: true });
+  await rebuildAll(true);
+  writeSnapshotToFolder();
+  toast(`${S.convs.length.toLocaleString()} conversations · ${S.edges.length.toLocaleString()} links`);
+}
+
+/* ---------------- rebuild: link → cluster → layout → panels ---------------- */
+
+let searchBlobs = [];
+async function rebuildAll(fresh){
+  $("empty").style.display = S.convs.length ? "none" : "flex";
+  $("timeline").style.display = S.convs.length ? "block" : "none";
+  if (!S.convs.length){ S.nodes = []; S.edges = []; G.N = 0; if (R.points) R.points.visible = false; if (R.lines) R.lines.visible = false; G.needsRender = true; updateCounts(); return; }
+  toast(`Linking ${S.convs.length.toLocaleString()} conversations by meaning…`, { sticky: true });
+  await yieldUI();
+  S.link = buildLinks(S.convs, { k: S.K, threshold: S.TH });
+  S.edges = S.link.edges;
+  await yieldUI();
+  refreshClusters();
+  searchBlobs = S.convs.map(c => (c.title + " " + c.messages.map(m=>m.text).join(" ").slice(0,4000)).toLowerCase());
+  const times = S.convs.map(c=>c.created).filter(Boolean);
+  S.ageMin = Math.min(...times); S.ageSpan = Math.max(1, Math.max(...times) - S.ageMin);
+  computeAxes();
+  buildAxisLegend();
+  rebuildNodes();
+  buildProviderList();
+  buildStats();
+  buildTimeline();
+  updateCounts();
+  reheat(1);
+  if (fresh) setTimeout(fitView, 600);
+  toastHide();
+}
+
+function refreshClusters(){
+  const r = buildClusters(S.convs, S.edges, S.link.vecs);
+  S.clusters = r.clusters; S.byConv = r.byConv;
+  const list = $("clusterlist");
+  list.innerHTML = "";
+  S.clusters.slice(0, 30).forEach((cl, i) => {
+    const div = document.createElement("div");
+    div.className = "clusteritem" + (S.filters.cluster === i ? " active" : "");
+    const dot = document.createElement("span");
+    dot.className = "dot"; dot.style.background = CLUSTER_PALETTE[i % CLUSTER_PALETTE.length];
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = cl.label;
+    const n = document.createElement("span"); n.className = "cnt"; n.textContent = cl.members.length;
+    div.append(dot, nm, n);
+    div.onclick = () => {
+      S.filters.cluster = S.filters.cluster === i ? -1 : i;
+      refreshClusterActive(); reheat(0.3); updateCounts();
+    };
+    list.appendChild(div);
+  });
+  if (!S.clusters.length) list.innerHTML = '<span class="cnt">no linked groups yet — lower the link threshold</span>';
+}
+function refreshClusterActive(){
+  [...$("clusterlist").children].forEach((el, i) => el.classList.toggle("active", S.filters.cluster === i));
+}
+
+function buildProviderList(){
+  const counts = new Map();
+  for (const c of S.convs) counts.set(c.provider, (counts.get(c.provider)||0)+1);
+  const el = $("provlist");
+  el.innerHTML = "";
+  [...counts.entries()].sort((a,b)=>b[1]-a[1]).forEach(([p, n]) => {
+    const lab = document.createElement("label");
+    lab.className = "row";
+    const left = document.createElement("span"); left.className = "provline";
+    const dot = document.createElement("span"); dot.className = "dot"; dot.style.background = provColor(p);
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p;
+    left.append(dot, nm);
+    const right = document.createElement("span");
+    const cnt = document.createElement("span"); cnt.className = "cnt"; cnt.textContent = n + " ";
+    const cb = document.createElement("input"); cb.type = "checkbox";
+    cb.checked = !S.filters.providers.size || S.filters.providers.has(p);
+    cb.onchange = () => {
+      const on = [...el.querySelectorAll("input")].filter(x=>x.checked).map(x=>x.dataset.p);
+      S.filters.providers = on.length === counts.size ? new Set() : new Set(on);
+      reheat(0.3); updateCounts();
+    };
+    cb.dataset.p = p;
+    right.append(cnt, cb);
+    lab.append(left, right);
+    el.appendChild(lab);
+  });
+}
+
+function buildStats(){
+  const total = S.convs.length;
+  const msgs = S.convs.reduce((a,c)=>a+c.msgCount, 0);
+  const words = S.convs.reduce((a,c)=>a+c.words, 0);
+  const times = S.convs.map(c=>c.created).filter(Boolean);
+  const el = $("statsblock");
+  el.innerHTML = "";
+  const row = (k, v) => {
+    const d = document.createElement("div"); d.className = "srow";
+    const a = document.createElement("span"); a.textContent = k;
+    const b = document.createElement("b"); b.textContent = v;
+    d.append(a, b); el.appendChild(d);
+  };
+  row("conversations", total.toLocaleString());
+  row("messages", fmtNum(msgs));
+  row("words", fmtNum(words));
+  row("links", S.edges.length.toLocaleString());
+  row("clusters", String(S.clusters.length));
+  if (times.length) row("span", fmtDate(Math.min(...times)) + " → " + fmtDate(Math.max(...times)));
+  const chips = $("topterms");
+  chips.innerHTML = "";
+  for (const t of topTermsGlobal(S.link.vecs, 14)){
+    const c = document.createElement("span"); c.className = "chip"; c.textContent = t;
+    c.onclick = () => { $("search").value = t; runSearch(t); };
+    chips.appendChild(c);
+  }
+}
+
+function updateCounts(){
+  const vis = S.nodes.filter(nodeVisible).length;
+  $("counts").textContent = S.convs.length
+    ? `${vis.toLocaleString()} / ${S.convs.length.toLocaleString()} chats · ${S.edges.length.toLocaleString()} links`
+    : "";
+}
+
+/* ---------------- search ---------------- */
+
+let searchTimer = null;
+$("search").addEventListener("input", e => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => runSearch(e.target.value), 160);
+});
+$("search").addEventListener("keydown", e => {
+  if (e.key === "Enter" && S.searchSet && S.searchSet.size){
+    const first = [...S.searchSet][0];
+    selectConv(first); focusNode(first, true);
+  }
+  if (e.key === "Escape"){ e.target.value = ""; runSearch(""); e.target.blur(); }
+});
+function runSearch(q){
+  q = q.trim().toLowerCase();
+  S.filters.search = q;
+  if (!q){ S.searchSet = null; draw(); updateCounts(); return; }
+  const set = new Set();
+  searchBlobs.forEach((blob, i) => { if (blob.includes(q)) set.add(i); });
+  S.searchSet = set;
+  draw();
+  $("counts").textContent = `${set.size.toLocaleString()} match${set.size===1?"":"es"} · Enter opens first`;
+}
+
+/* ---------------- timeline ---------------- */
+
+const tl = $("tlcanvas"), tctx = tl.getContext("2d");
+let tlBins = [], tlT0 = 0, tlT1 = 0, tlBrush = null;
+
+function buildTimeline(){
+  const times = S.convs.map(c=>c.created).filter(Boolean);
+  if (!times.length) return;
+  tlT0 = Math.min(...times); tlT1 = Math.max(...times) + 1;
+  const weeks = Math.max(1, Math.ceil((tlT1-tlT0) / (7*86400000)));
+  const nb = Math.min(200, Math.max(30, weeks));
+  tlBins = new Array(nb).fill(0);
+  for (const t of times) tlBins[Math.min(nb-1, Math.floor((t-tlT0)/(tlT1-tlT0)*nb))]++;
+  drawTimeline();
+}
+function drawTimeline(){
+  const dpr = window.devicePixelRatio || 1;
+  const r = tl.getBoundingClientRect();
+  tl.width = r.width*dpr; tl.height = r.height*dpr;
+  tctx.setTransform(dpr,0,0,dpr,0,0);
+  tctx.clearRect(0,0,r.width,r.height);
+  if (!tlBins.length) return;
+  const max = Math.max(...tlBins), bw = r.width/tlBins.length;
+  tlBins.forEach((v,i) => {
+    const h = v/max*(r.height-18);
+    const x0 = tlT0 + i/tlBins.length*(tlT1-tlT0);
+    const inRange = x0 >= S.filters.timeMin && x0 <= S.filters.timeMax;
+    tctx.fillStyle = inRange ? "#e0a45888" : "#2e2b25";
+    tctx.fillRect(i*bw+0.5, r.height-6-h, Math.max(1,bw-1.5), h);
+  });
+  tctx.fillStyle = "#5f5a4f"; tctx.font = "9px ui-monospace,monospace";
+  tctx.fillText(fmtDate(tlT0), 6, 11);
+  tctx.textAlign = "right"; tctx.fillText(fmtDate(tlT1), r.width-6, 11); tctx.textAlign = "left";
+  if (tlBrush){
+    const [a,b] = tlBrush;
+    tctx.fillStyle = "#e0a45822";
+    tctx.fillRect(Math.min(a,b), 0, Math.abs(b-a), r.height);
+  }
+}
+tl.addEventListener("pointerdown", e => {
+  const x = e.offsetX; tlBrush = [x, x];
+  tl.setPointerCapture(e.pointerId);
+});
+tl.addEventListener("pointermove", e => {
+  if (!tlBrush) return;
+  tlBrush[1] = e.offsetX;
+  const r = tl.getBoundingClientRect();
+  const t = px => tlT0 + Math.max(0, Math.min(1, px/r.width)) * (tlT1-tlT0);
+  S.filters.timeMin = t(Math.min(...tlBrush)); S.filters.timeMax = t(Math.max(...tlBrush));
+  drawTimeline(); draw(); updateCounts();
+});
+tl.addEventListener("pointerup", () => {
+  if (tlBrush && Math.abs(tlBrush[1]-tlBrush[0]) < 4){
+    S.filters.timeMin = 0; S.filters.timeMax = Infinity;
+  }
+  tlBrush = null; drawTimeline(); reheat(0.2); updateCounts();
+});
+tl.addEventListener("dblclick", () => {
+  S.filters.timeMin = 0; S.filters.timeMax = Infinity;
+  tlBrush = null; drawTimeline(); draw(); updateCounts();
+});
+
+/* ---------------- reader panel ---------------- */
+
+function selectConv(ci){
+  S.selected = ci;
+  const c = S.convs[ci];
+  $("reader").classList.add("open");
+  $("rtitle").textContent = c.title;
+  const meta = $("rmeta");
+  meta.innerHTML = "";
+  const badge = document.createElement("span");
+  badge.className = "badge"; badge.textContent = c.provider;
+  badge.style.borderColor = provColor(c.provider); badge.style.color = provColor(c.provider);
+  meta.appendChild(badge);
+  if (c.model){ const b2 = document.createElement("span"); b2.className = "badge"; b2.textContent = c.model; meta.appendChild(b2); }
+  const info = document.createElement("span");
+  info.textContent = `${fmtDate(c.created)} · ${c.msgCount} messages · ${fmtNum(c.words)} words`;
+  meta.appendChild(info);
+  const body = $("rbody");
+  body.innerHTML = "";
+  const roleName = { user: "you", assistant: "assistant", system: "system", tool: "tool" };
+  for (const m of c.messages.slice(0, 400)){
+    const d = document.createElement("div"); d.className = "msg";
+    const who = document.createElement("div"); who.className = "who " + m.role;
+    who.textContent = roleName[m.role] || m.role;
+    const bd = document.createElement("div"); bd.className = "body";
+    renderBody(bd, m.text);
+    d.append(who, bd); body.appendChild(d);
+  }
+  if (c.messages.length > 400){
+    const more = document.createElement("div"); more.className = "msg";
+    more.textContent = `… ${c.messages.length-400} more messages (use Copy as Markdown for the full text)`;
+    body.appendChild(more);
+  }
+  body.scrollTop = 0;
+  const sim = $("rsimilar");
+  sim.innerHTML = "<h4>Similar conversations</h4>";
+  const list = (S.link && S.link.cands[ci] || []).filter(([j,s]) => s >= 0.12).slice(0, 8);
+  for (const [j, s] of list){
+    const it = document.createElement("div"); it.className = "simitem";
+    const pct = document.createElement("span"); pct.className = "pct"; pct.textContent = Math.round(s*100)+"%";
+    const t = document.createElement("span"); t.className = "t"; t.textContent = S.convs[j].title;
+    it.append(pct, t);
+    it.onclick = () => { selectConv(j); focusNode(j, true); };
+    sim.appendChild(it);
+  }
+  if (!list.length) sim.innerHTML += '<span class="cnt">none above 12% similarity</span>';
+  draw();
+}
+function closeReader(){ $("reader").classList.remove("open"); }
+$("rclose").onclick = () => { S.selected = -1; closeReader(); draw(); };
+$("btn-focus").onclick = () => { if (S.selected >= 0) focusNode(S.selected, true); };
+$("btn-copymd").onclick = async () => {
+  if (S.selected < 0) return;
+  await navigator.clipboard.writeText(convToMarkdown(S.convs[S.selected], null));
+  toast("Copied conversation as Markdown");
+};
+
+/* ---------------- exports ---------------- */
+
+function safeName(s){
+  return s.replace(/[\\/:*?"<>|#^[\]]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "untitled";
+}
+function convToMarkdown(c, related){
+  const lines = [
+    "---",
+    `title: "${c.title.replace(/"/g,"'")}"`,
+    `provider: ${c.provider}`,
+    c.model ? `model: ${c.model}` : null,
+    `created: ${fmtDate(c.created)}`,
+    `tags: [llm-chat, ${c.provider}]`,
+    "---", ""
+  ].filter(l => l !== null);
+  if (related && related.length){
+    lines.push("**Related:** " + related.map(r => `[[${r}]]`).join(" · "), "");
+  }
+  const roleName = { user: "**You:**", assistant: "**Assistant:**", system: "**System:**", tool: "**Tool:**" };
+  for (const m of c.messages) lines.push(roleName[m.role] || "**?**", "", m.text, "");
+  return lines.join("\n");
+}
+function download(name, data, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+function exportObsidian(){
+  if (!S.convs.length) return toast("Nothing to export yet.");
+  toast("Building Obsidian vault…", { sticky: true });
+  const names = new Map(), fileFor = new Map();
+  S.convs.forEach((c, i) => {
+    let base = safeName(c.title);
+    if (names.has(base)) base += " " + c.id.slice(-6).replace(/[^a-z0-9]/gi,"");
+    names.set(base, true);
+    const d = new Date(c.created || Date.now());
+    fileFor.set(i, { base, path: `${c.provider}/${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}/${base}.md` });
+  });
+  const files = S.convs.map((c, i) => {
+    const related = (S.link.cands[i]||[]).filter(([j,s])=>s>=0.15).slice(0,5).map(([j])=>fileFor.get(j).base);
+    return { name: fileFor.get(i).path, text: convToMarkdown(c, related) };
+  });
+  let idx = "# Constellate index\n\nOne note per conversation, related notes wikilinked by semantic similarity.\nOpen Obsidian's graph view on this folder.\n\n";
+  S.clusters.slice(0, 40).forEach(cl => {
+    idx += `\n## ${cl.label} (${cl.members.length})\n`;
+    for (const m of cl.members.slice(0, 50)) idx += `- [[${fileFor.get(m).base}]]\n`;
+  });
+  files.push({ name: "_Constellate index.md", text: idx });
+  download("constellate-obsidian-vault.zip", zipStore(files), "application/zip");
+  toast(`Exported ${files.length} markdown notes — unzip into an Obsidian vault.`);
+}
+
+function exportSnapshot(){
+  if (!S.convs.length) return toast("Nothing to export yet.");
+  download("constellate-snapshot.json",
+    JSON.stringify({ app: "constellate", exported: new Date().toISOString(), conversations: S.convs }),
+    "application/json");
+  toast("Snapshot saved — drop it back in anytime, on any machine.");
+}
+
+/* ---------------- chrome wiring ---------------- */
+
+$("btn-import").onclick = $("btn-import2").onclick = () => $("filepick").click();
+$("filepick").onchange = e => { importFiles([...e.target.files]); e.target.value = ""; };
+$("btn-demo").onclick = async () => {
+  const byId = new Map(S.convs.map(c => [c.id, c]));
+  for (const c of demoConvs()) if (!byId.has(c.id)) byId.set(c.id, c);
+  S.convs = [...byId.values()].sort((a,b)=>a.created-b.created);
+  await idb.putAll(S.convs);
+  await rebuildAll(true);
+};
+$("btn-help").onclick = $("btn-help2").onclick = () => $("helpmodal").classList.add("on");
+$("helpmodal").addEventListener("click", e => { if (e.target === $("helpmodal")) $("helpmodal").classList.remove("on"); });
+$("btn-side").onclick = () => { $("side").classList.toggle("hidden"); resize(); };
+
+$("btn-export").onclick = e => { e.stopPropagation(); $("exportmenu").classList.toggle("on"); };
+document.addEventListener("click", () => $("exportmenu").classList.remove("on"));
+$("exportmenu").addEventListener("click", async e => {
+  const act = e.target.dataset && e.target.dataset.act;
+  if (act === "obsidian") exportObsidian();
+  if (act === "snapshot") exportSnapshot();
+  if (act === "clear"){
+    if (confirm("Erase all imported conversations from this browser? Your original export files are unaffected.")){
+      await idb.clear();
+      S.convs = []; S.edges = []; S.clusters = []; S.selected = -1; S.searchSet = null;
+      closeReader(); await rebuildAll(); toast("All local data erased.");
+    }
+  }
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && document.activeElement !== $("search")){ e.preventDefault(); $("search").focus(); }
+  if (e.key === "Escape"){
+    if ($("helpmodal").classList.contains("on")) $("helpmodal").classList.remove("on");
+    else if (S.selected >= 0){ S.selected = -1; closeReader(); draw(); }
+  }
+});
+
+/* drag & drop, window-wide */
+let dragDepth = 0;
+window.addEventListener("dragenter", e => { e.preventDefault(); dragDepth++; $("dropveil").classList.add("on"); });
+window.addEventListener("dragleave", e => { if (--dragDepth <= 0){ dragDepth = 0; $("dropveil").classList.remove("on"); } });
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", async e => {
+  e.preventDefault();
+  dragDepth = 0; $("dropveil").classList.remove("on");
+  importFiles(await filesFromDataTransfer(e.dataTransfer));
+});
+
+/* view options */
+$("colormode").onchange = e => { S.colorMode = e.target.value; draw(); };
+$("opt-labels").onchange = e => { S.showLabels = e.target.checked; draw(); };
+const threshEl = $("opt-thresh"), kEl = $("opt-k");
+threshEl.value = Math.round(S.TH*100); kEl.value = S.K;
+const showVals = () => { $("thresh-val").textContent = (threshEl.value/100).toFixed(2); $("k-val").textContent = kEl.value; };
+showVals();
+let relinkTimer = null;
+function relink(){
+  S.TH = threshEl.value/100; S.K = +kEl.value;
+  showVals();
+  if (!S.link) return;
+  clearTimeout(relinkTimer);
+  relinkTimer = setTimeout(() => {
+    S.edges = edgesFrom(S.link.cands, S.K, S.TH);
+    refreshClusters(); buildStats(); updateCounts(); reheat(0.4);
+  }, 200);
+}
+threshEl.oninput = kEl.oninput = relink;
+
+
+/* ---------------- layout mode ---------------- */
+
+document.querySelectorAll("#layoutseg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#layoutseg button").forEach(x => x.classList.toggle("on", x === b));
+  setLayout(b.dataset.l);
+});
+
+/* ---------------- folder sync (File System Access API, Chromium) ----------------
+   Connect a folder once; every export dropped there is picked up automatically,
+   and a snapshot backup is written back after each import.
+---------------------------------------------------------------------------------- */
+
+const SYNC = { handle: null, timer: null, busy: false };
+const syncSupported = "showDirectoryPicker" in window;
+
+function kvGet(k){
+  if (!idb.db) return Promise.resolve(null);
+  return new Promise(res => {
+    const rq = idb.db.transaction("kv").objectStore("kv").get(k);
+    rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null);
+  });
+}
+function kvSet(k, v){
+  if (!idb.db) return Promise.resolve();
+  return new Promise(res => {
+    const tx = idb.db.transaction("kv", "readwrite");
+    tx.objectStore("kv").put(v, k);
+    tx.oncomplete = res; tx.onerror = res;
+  });
+}
+function syncStatus(html){ const el = $("syncstatus"); if (el) el.innerHTML = html; }
+
+async function connectSyncFolder(){
+  try {
+    SYNC.handle = await window.showDirectoryPicker({ mode: "readwrite" });
+    await kvSet("dirHandle", SYNC.handle);
+    await kvSet("syncSeen", {});
+    startSync();
+    toast("Folder connected — exports dropped there now import automatically.");
+  } catch (e){ /* picker dismissed */ }
+}
+
+async function hasPermission(){
+  if (!SYNC.handle) return false;
+  return (await SYNC.handle.queryPermission({ mode: "readwrite" })) === "granted";
+}
+
+async function scanSyncFolder(){
+  if (!SYNC.handle || SYNC.busy) return;
+  SYNC.busy = true;
+  try {
+    const seen = (await kvGet("syncSeen")) || {};
+    const fresh = [];
+    async function walk(dir, path, depth){
+      if (depth > 3) return;
+      for await (const [name, h] of dir.entries()){
+        if (name.startsWith(".")) continue;
+        const p = path + "/" + name;
+        if (h.kind === "directory"){ await walk(h, p, depth+1); continue; }
+        if (!/\.(zip|json|jsonl|md|txt)$/i.test(name) || name === "constellate-snapshot.json") continue;
+        const f = await h.getFile();
+        if (seen[p] !== f.lastModified){ fresh.push(f); seen[p] = f.lastModified; }
+      }
+    }
+    await walk(SYNC.handle, "", 0);
+    if (fresh.length){
+      toast(`Folder sync: importing ${fresh.length} new or changed file${fresh.length > 1 ? "s" : ""}…`, { sticky: true });
+      await importFiles(fresh);
+    }
+    await kvSet("syncSeen", seen);
+    syncStatus(`Watching <b>${SYNC.handle.name}</b> — ${Object.keys(seen).length} files tracked, last check ${new Date().toLocaleTimeString()}. Snapshot backup auto-saves there after every import.`);
+  } catch (e){
+    console.error("folder sync scan failed", e);
+    syncStatus("Sync error — see console. Try Connect a folder again.");
+  }
+  SYNC.busy = false;
+}
+
+async function writeSnapshotToFolder(){
+  if (!SYNC.handle || !(await hasPermission().catch(() => false))) return;
+  try {
+    const fh = await SYNC.handle.getFileHandle("constellate-snapshot.json", { create: true });
+    const w = await fh.createWritable();
+    await w.write(JSON.stringify({ app: "constellate", exported: new Date().toISOString(), conversations: S.convs }));
+    await w.close();
+  } catch (e){ console.error("snapshot backup failed", e); }
+}
+
+function startSync(){
+  if (!SYNC.handle) return;
+  syncStatus(`Watching <b>${SYNC.handle.name}</b>…`);
+  scanSyncFolder();
+  clearInterval(SYNC.timer);
+  SYNC.timer = setInterval(scanSyncFolder, 60000);
+}
+
+async function syncBoot(){
+  if (!syncSupported){
+    syncStatus("Folder sync needs Chrome or Edge (File System Access API). Everything else works here, and imports still persist in this browser.");
+    const b = $("btn-syncfolder"); if (b) b.disabled = true;
+    return;
+  }
+  SYNC.handle = await kvGet("dirHandle");
+  if (!SYNC.handle){
+    syncStatus("Not connected. Pick a folder and every export dropped there imports automatically; a snapshot backup is written back after each import.");
+    return;
+  }
+  if (await hasPermission()){ startSync(); return; }
+  syncStatus(`<b>${SYNC.handle.name}</b> remembered — resume to re-authorize. `);
+  const b = document.createElement("button");
+  b.textContent = "Resume sync";
+  b.style.marginTop = "6px";
+  b.onclick = async () => {
+    if ((await SYNC.handle.requestPermission({ mode: "readwrite" })) === "granted"){ b.remove(); startSync(); }
+  };
+  $("syncstatus").appendChild(b);
+}
+$("btn-syncfolder").onclick = connectSyncFolder;
+
+/* ---------------- boot ---------------- */
+
+(async function boot(){
+  resize();
+  try {
+    await idb.open();
+    S.convs = (await idb.getAll()).sort((a,b)=>a.created-b.created);
+  } catch (e) {
+    console.error("IndexedDB unavailable; running in-memory only.", e);
+  }
+  if (S.convs.length){
+    toast(`Restored ${S.convs.length.toLocaleString()} conversations from local cache.`);
+    await rebuildAll(true);
+  } else {
+    $("empty").style.display = "flex";
+  }
+  syncBoot();
+})();
+
+</script>
+</body>
+</html>

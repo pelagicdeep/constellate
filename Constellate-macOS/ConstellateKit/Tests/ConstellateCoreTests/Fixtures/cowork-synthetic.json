@@ -1,0 +1,430 @@
+{
+  "app": "constellate",
+  "conversations": [
+    {
+      "id": "claude-desktop:local_orbit_design",
+      "title": "Orbit Weaver design notes",
+      "provider": "claude",
+      "model": "claude-cowork",
+      "created": "2025-06-12T14:03:00Z",
+      "updated": "2025-06-12T14:52:00Z",
+      "messages": [
+        {
+          "role": "user",
+          "text": "I'm designing a puzzle game called Orbit Weaver where each level is a gravity well and you plan a trajectory. What makes an orbital mechanics puzzle feel fair instead of fiddly?",
+          "ts": "2025-06-12T14:03:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Fairness in an orbital mechanics puzzle comes from making the trajectory readable before the player commits fuel. Show the predicted orbit as a dotted ellipse that updates live as they aim the thruster, mark the apoapsis and periapsis, and let a single burn be undone. When the satellite path is legible, planning a docking approach feels like solving, not guessing.",
+          "ts": "2025-06-12T14:10:00Z"
+        },
+        {
+          "role": "user",
+          "text": "How should thruster fuel work so players plan burns instead of spamming them?",
+          "ts": "2025-06-12T14:17:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Give each level a small fuel budget and price every thruster burn in delta-v, not seconds. A prograde burn raises the far side of the orbit; a retrograde burn lowers it; a radial nudge rotates the ellipse. Because fuel is scarce, the player learns to coast along the trajectory and spend delta-v only at apoapsis or periapsis where a burn is most efficient.",
+          "ts": "2025-06-12T14:24:00Z"
+        },
+        {
+          "role": "user",
+          "text": "Here's my toy integrator for the satellite path — does this look right for previewing the orbit?",
+          "ts": "2025-06-12T14:31:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "```\nfunction step(sat, dt){\n  const r = Math.hypot(sat.x, sat.y);\n  const g = -MU / (r*r*r);\n  sat.vx += g * sat.x * dt;\n  sat.vy += g * sat.y * dt;\n  sat.x  += sat.vx * dt;\n  sat.y  += sat.vy * dt;\n}\n```\nThat is a symplectic-ish leapfrog and it is fine for previewing a trajectory. For a stable dotted orbit, integrate a few hundred steps ahead each frame and redraw the predicted ellipse; the small energy drift will not be visible at puzzle scale.",
+          "ts": "2025-06-12T14:38:00Z"
+        },
+        {
+          "role": "user",
+          "text": "[image]\nHUD mockup of the orbit map: the gravity well at center, a dotted predicted ellipse, thruster vector, and a fuel gauge in the corner. Does the layout read clearly?",
+          "ts": "2025-06-12T14:45:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "The mockup reads well. Keep the dotted predicted ellipse the brightest element, dim the gravity well so it never competes with the trajectory, and put the delta-v cost of the pending thruster burn right next to the fuel gauge so the player sees the price before committing to the docking maneuver.",
+          "ts": "2025-06-12T14:52:00Z"
+        }
+      ]
+    },
+    {
+      "id": "chatgpt:orbit_fuel_economy",
+      "title": "Balancing fuel and thruster burns",
+      "provider": "chatgpt",
+      "model": "gpt-4o",
+      "created": "2026-01-27T09:41:00Z",
+      "updated": "2026-01-27T10:11:00Z",
+      "messages": [
+        {
+          "role": "user",
+          "text": "In my orbital mechanics puzzle the early levels are too easy because fuel is unlimited. How do I tune the fuel budget and thruster costs across a campaign?",
+          "ts": "2026-01-27T09:41:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Treat fuel as the whole difficulty curve. Start levels where one prograde burn at periapsis circularizes the orbit and there is fuel to spare, then tighten the budget so the ideal solution needs a precise apoapsis burn plus a small radial correction. Late levels should force a gravity assist so the player spends almost no delta-v and rides the trajectory into the docking ring.",
+          "ts": "2026-01-27T09:47:00Z"
+        },
+        {
+          "role": "user",
+          "text": "Should a missed thruster burn waste fuel or just fail the trajectory?",
+          "ts": "2026-01-27T09:53:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Let a missed burn waste the delta-v it spent but never soft-lock the level. If the satellite ends up on a decaying orbit with empty fuel, offer an instant retry from the last committed burn. Punishing a wasted thruster burn with real fuel loss teaches economy; punishing it with a dead end just makes the orbital puzzle feel unfair.",
+          "ts": "2026-01-27T09:59:00Z"
+        },
+        {
+          "role": "user",
+          "text": "How many distinct thruster types keep it interesting without overwhelming players?",
+          "ts": "2026-01-27T10:05:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Three is plenty: prograde/retrograde along the orbit, radial in/out to rotate the ellipse, and one limited 'boost' for emergencies. Each should read instantly on the trajectory preview. More thruster types dilute the fuel-budget puzzle; the depth comes from where along the orbit you spend delta-v, not from the number of buttons.",
+          "ts": "2026-01-27T10:11:00Z"
+        }
+      ]
+    },
+    {
+      "id": "gemini:orbit_docking_tutorial",
+      "title": "Teaching the docking maneuver",
+      "provider": "gemini",
+      "model": "gemini-2.5-pro",
+      "created": "2025-09-03T18:22:00Z",
+      "updated": "2025-09-03T18:42:00Z",
+      "messages": [
+        {
+          "role": "user",
+          "text": "What's the gentlest way to teach a docking maneuver in an orbital mechanics game to players who have never thought about trajectories?",
+          "ts": "2025-09-03T18:22:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Teach docking as matching, not aiming. First level: the target satellite sits on a circular orbit and the player only needs one prograde thruster burn to raise their apoapsis until the two orbits kiss. Show both trajectories as dotted ellipses and celebrate the moment they touch. Only later introduce fuel scarcity and the delta-v cost of each burn.",
+          "ts": "2025-09-03T18:27:00Z"
+        },
+        {
+          "role": "user",
+          "text": "Players keep overshooting the docking ring. Any fix?",
+          "ts": "2025-09-03T18:32:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Overshoot means they are burning too far from periapsis. Add a faint marker on the trajectory showing the most efficient burn point, and let a tiny radial thruster tap fine-tune the approach without much delta-v. Once the orbit lines up, docking becomes a slow drift into the ring rather than a fuel-hungry chase.",
+          "ts": "2025-09-03T18:37:00Z"
+        },
+        {
+          "role": "user",
+          "text": "Good — I'll add the efficient-burn marker to the trajectory preview.",
+          "ts": "2025-09-03T18:42:00Z"
+        }
+      ]
+    },
+    {
+      "id": "claude-desktop:local_hotsauce_mash",
+      "title": "Fermenting a chili mash",
+      "provider": "claude",
+      "model": "claude-cowork",
+      "created": "2025-07-19T20:10:00Z",
+      "updated": "2025-07-19T20:40:00Z",
+      "messages": [
+        {
+          "role": "user",
+          "text": "I want to ferment a hot sauce from ghost peppers. How do I start the chili mash and keep the brine at the right salinity?",
+          "ts": "2025-07-19T20:10:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Weigh the peppers, blend them into a mash, and add salt at about two to three percent of the total weight so the brine protects the ferment while the chili flavor develops. Pack the mash under the brine with no air pockets, keep everything submerged, and let the culture bubble at room temperature. That salinity keeps the fermentation tangy instead of spoiled.",
+          "ts": "2025-07-19T20:16:00Z"
+        },
+        {
+          "role": "user",
+          "text": "How long before the fermentation is done, and how do I know?",
+          "ts": "2025-07-19T20:22:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "A chili mash usually ferments one to three weeks. You will see steady bubbles for the first several days as the culture wakes up, then the mash turns tangy and the bubbling slows. When the pepper mash smells bright and sour rather than raw, blend it, adjust with a little vinegar, and bottle your hot sauce.",
+          "ts": "2025-07-19T20:28:00Z"
+        },
+        {
+          "role": "user",
+          "text": "Should I open the jar to release pressure?",
+          "ts": "2025-07-19T20:34:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Yes — a fermenting chili mash builds carbon dioxide, so burp the jar daily or use an airlock lid. If you keep the mash submerged under the brine and let the gas escape, the fermentation stays clean and the ghost pepper heat mellows into something you can actually pour on food.",
+          "ts": "2025-07-19T20:40:00Z"
+        }
+      ]
+    },
+    {
+      "id": "chatgpt:fermentation_stalled",
+      "title": "Stalled hot sauce fermentation",
+      "provider": "chatgpt",
+      "model": "gpt-4o",
+      "created": "2026-03-14T11:55:00Z",
+      "updated": "2026-03-14T12:15:00Z",
+      "messages": [
+        {
+          "role": "user",
+          "text": "My ghost pepper mash stopped bubbling after two days. Is the fermentation stalled or done?",
+          "ts": "2026-03-14T11:55:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Two days is too early to be done, so the fermentation probably slowed rather than finished. Cold room temperature is the usual culprit — the culture in a chili mash slows dramatically below room temperature. Move the jar somewhere warmer, make sure the mash is still submerged under the brine, and watch for the bubbles to pick back up.",
+          "ts": "2026-03-14T12:00:00Z"
+        },
+        {
+          "role": "user",
+          "text": "The brine tastes very salty. Could too much salt have stalled it?",
+          "ts": "2026-03-14T12:05:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "It can. Above roughly five percent salinity the brine suppresses the culture and the pepper mash ferments sluggishly. If your hot sauce mash is that salty, dilute it with a little unsalted water to bring the brine back toward two to three percent, keep the chili submerged, and the fermentation should resume its bubbling.",
+          "ts": "2026-03-14T12:10:00Z"
+        },
+        {
+          "role": "user",
+          "text": "Diluting the brine worked, it's bubbling again — thanks.",
+          "ts": "2026-03-14T12:15:00Z"
+        }
+      ]
+    },
+    {
+      "id": "gemini:watercolor_wet",
+      "title": "Wet-on-wet watercolor washes",
+      "provider": "gemini",
+      "model": "gemini-2.5-pro",
+      "created": "2025-11-08T16:30:00Z",
+      "updated": "2025-11-08T16:50:00Z",
+      "messages": [
+        {
+          "role": "user",
+          "text": "I'm learning watercolor and my wet-on-wet washes turn to mud. How do I keep the pigment clean when the paper is wet?",
+          "ts": "2025-11-08T16:30:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Mud comes from overworking pigment on wet paper. Wet the paper evenly, drop in one or two pigments, and then let the wash bleed on its own — every extra pass with the brush lifts and mixes settled pigment into gray. Tilt the paper to guide the wash instead of scrubbing, and stop while the colors are still separate on the wet surface.",
+          "ts": "2025-11-08T16:35:00Z"
+        },
+        {
+          "role": "user",
+          "text": "How wet should the paper be before I load the brush?",
+          "ts": "2025-11-08T16:40:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "The paper should have a satin sheen, not standing puddles. If the wash pools, the pigment floats and dries with hard edges; if the paper is only damp, the brush drags and the wash streaks. Aim for that even satin dampness, load the brush with plenty of pigment, and let the wet-on-wet bleed do the blending for you.",
+          "ts": "2025-11-08T16:45:00Z"
+        },
+        {
+          "role": "user",
+          "text": "Satin sheen makes sense — I was flooding the paper.",
+          "ts": "2025-11-08T16:50:00Z"
+        }
+      ]
+    },
+    {
+      "id": "claude-desktop:local_pigment_mixing",
+      "title": "Mixing granulating pigments",
+      "provider": "claude",
+      "model": "claude-cowork",
+      "created": "2026-02-22T13:14:00Z",
+      "updated": "2026-02-22T13:44:00Z",
+      "messages": [
+        {
+          "role": "user",
+          "text": "Which watercolor pigments granulate, and how do I use granulation on purpose in a wash?",
+          "ts": "2026-02-22T13:14:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Earth pigments and many mineral blues granulate because their particles are heavy and settle into the tooth of the paper. To use granulation on purpose, mix a granulating pigment into a wet wash on rough paper, then leave it alone — the brush should not touch it while the pigment settles. The texture appears as the wash dries and the heavy particles sink into the paper.",
+          "ts": "2026-02-22T13:20:00Z"
+        },
+        {
+          "role": "user",
+          "text": "Can I combine a granulating pigment with a smooth staining one?",
+          "ts": "2026-02-22T13:26:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Yes, and the contrast is lovely. Lay the staining pigment first as a flat wash, let it set, then drop the granulating pigment into a second wet layer so it granulates on top without muddying the stain below. Keep each wash simple and let the paper dry between layers so the pigments stay distinct rather than blending into gray.",
+          "ts": "2026-02-22T13:32:00Z"
+        },
+        {
+          "role": "user",
+          "text": "How does paper choice change granulation?",
+          "ts": "2026-02-22T13:38:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Rough cold-press paper exaggerates granulation because the pigment settles into the deep tooth; hot-press paper is smooth so the same pigment granulates far less and the wash stays flat. If you want dramatic granulation, use a rough watercolor paper and a heavy mineral pigment, and let the wash dry undisturbed.",
+          "ts": "2026-02-22T13:44:00Z"
+        }
+      ]
+    },
+    {
+      "id": "chatgpt:dice_probability",
+      "title": "Tabletop dice probability",
+      "provider": "chatgpt",
+      "model": "gpt-4o",
+      "created": "2025-05-16T10:05:00Z",
+      "updated": "2025-05-16T10:17:00Z",
+      "messages": [
+        {
+          "role": "user",
+          "text": "In my tabletop game a roll is 2d6 plus a modifier. How do I reason about the probability of hitting a target number?",
+          "ts": "2025-05-16T10:05:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "The sum of two dice is not uniform — 7 is the most likely roll and the distribution tapers toward 2 and 12. Add your modifier to shift the whole distribution, then the probability of clearing a target number is the fraction of the 36 dice combinations at or above it. Design encounters around that curve so a modest modifier meaningfully changes the odds.",
+          "ts": "2025-05-16T10:09:00Z"
+        },
+        {
+          "role": "user",
+          "text": "How does rolling with advantage change the probability?",
+          "ts": "2025-05-16T10:13:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Advantage — roll twice, keep the higher — pushes the distribution upward without changing the dice themselves. The probability of a low roll drops sharply because both dice must be low, so advantage is worth roughly a few points of modifier near the middle of the range. It is a clean way to reward good play in a tabletop encounter.",
+          "ts": "2025-05-16T10:17:00Z"
+        }
+      ]
+    },
+    {
+      "id": "claude-desktop:local_locomotive",
+      "title": "Steam locomotive restoration",
+      "provider": "claude",
+      "model": "claude-cowork",
+      "created": "2025-08-25T15:40:00Z",
+      "updated": "2025-08-25T15:52:00Z",
+      "messages": [
+        {
+          "role": "user",
+          "text": "I'm restoring a small steam locomotive. Where do I start with the boiler and its safety?",
+          "ts": "2025-08-25T15:40:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Start with the boiler because everything else depends on it. Inspect the firebox and boiler shell for thinning and cracked stays, pressure-test to certification before you ever light a fire, and rebuild the safety valve and pressure gauge first. A steam locomotive is only as trustworthy as its boiler, so the firebox, valve, and gauge come before any cosmetic work.",
+          "ts": "2025-08-25T15:44:00Z"
+        },
+        {
+          "role": "user",
+          "text": "What about the pistons and running gear?",
+          "ts": "2025-08-25T15:48:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Once the boiler is certified, move to the pistons and valve gear. Free the seized pistons, re-pack the glands so steam does not leak past them, and set the valve timing so the locomotive pulls evenly in both directions. Replace worn rivets and pins in the running gear, then run it slowly on air before trusting it under steam.",
+          "ts": "2025-08-25T15:52:00Z"
+        }
+      ]
+    },
+    {
+      "id": "gemini:ukulele_chords",
+      "title": "Beginner ukulele progressions",
+      "provider": "gemini",
+      "model": "gemini-2.5-pro",
+      "created": "2026-04-30T19:07:00Z",
+      "updated": "2026-04-30T19:19:00Z",
+      "messages": [
+        {
+          "role": "user",
+          "text": "I just got a ukulele. What chord progression should a beginner learn first?",
+          "ts": "2026-04-30T19:07:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Start with C, G, A minor, and F — that four-chord progression carries a huge number of songs. Practice the changes slowly with a steady strum, keeping your fretting fingers close to the fretboard so each chord rings cleanly. Once the progression flows without looking, you can add a melody on the top string over the same chords.",
+          "ts": "2026-04-30T19:11:00Z"
+        },
+        {
+          "role": "user",
+          "text": "My strumming sounds stiff. Any tips?",
+          "ts": "2026-04-30T19:15:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Let the strum come from a loose wrist, not the whole arm, and keep the hand moving down-up continuously even when you skip a beat. Count out loud, mute the strings with your fretting hand to feel the rhythm, and the ukulele strum will start to swing instead of sounding stiff. Tablature with strum markings can help you lock the pattern in.",
+          "ts": "2026-04-30T19:19:00Z"
+        }
+      ]
+    },
+    {
+      "id": "chatgpt:mushroom_foraging",
+      "title": "Mushroom foraging basics",
+      "provider": "chatgpt",
+      "model": "gpt-4o",
+      "created": "2025-10-11T08:48:00Z",
+      "updated": "2025-10-11T09:00:00Z",
+      "messages": [
+        {
+          "role": "user",
+          "text": "I want to start foraging mushrooms safely. How do I approach identification as a beginner?",
+          "ts": "2025-10-11T08:48:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Approach foraging with the rule that you eat nothing until an expert confirms it. Learn a handful of distinctive edible mushrooms deeply rather than skimming a field guide — note the cap shape, the gills or pores underneath, the stem, and take a spore print to confirm the spore color. Many dangerous look-alikes are separated only by gills and spore print, so identification is a slow habit, not a glance.",
+          "ts": "2025-10-11T08:52:00Z"
+        },
+        {
+          "role": "user",
+          "text": "How does a spore print help identification?",
+          "ts": "2025-10-11T08:56:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "A spore print reveals the spore color, which is often the deciding feature between an edible mushroom and a toxic one that looks identical in the forest. Lay the cap gills-down on paper overnight and the falling spores leave a colored print. Combined with habitat, cap, and the mycelium's host tree, the spore print turns a guess into a real identification.",
+          "ts": "2025-10-11T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "claude-desktop:local_beekeeping",
+      "title": "Backyard beekeeping start",
+      "provider": "claude",
+      "model": "claude-cowork",
+      "created": "2026-05-21T12:33:00Z",
+      "updated": "2026-05-21T12:45:00Z",
+      "messages": [
+        {
+          "role": "user",
+          "text": "I want to keep a backyard beehive. What does a first-year hive actually need?",
+          "ts": "2026-05-21T12:33:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "A first-year hive needs a healthy queen, room to grow, and your patience. Install the bees, make sure the queen is laying a solid brood pattern on the comb, and add boxes before the hive feels crowded so the colony does not swarm. Do not harvest honey the first year — let the bees build comb and store enough honey and pollen to survive the winter.",
+          "ts": "2026-05-21T12:37:00Z"
+        },
+        {
+          "role": "user",
+          "text": "How do I stop the hive from swarming?",
+          "ts": "2026-05-21T12:41:00Z"
+        },
+        {
+          "role": "assistant",
+          "text": "Swarming is the colony reproducing, so give the bees space and a young queen. Add comb before the brood nest is packed, remove queen cells if the hive is preparing to swarm, and keep the queen's pheromone strong throughout the hive. A colony with room to expand the comb and store honey and pollen is far less likely to swarm away.",
+          "ts": "2026-05-21T12:45:00Z"
+        }
+      ]
+    }
+  ]
+}

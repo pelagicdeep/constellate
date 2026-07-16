@@ -1,0 +1,36 @@
+# ─── Personal chat data — NEVER commit ───────────────────────────────────────
+# Provider exports, activity dumps, and anything derived from real chat history.
+my-cowork-sessions.json
+MyActivity.json
+ChatGPT.zip
+Claude Data.zip
+*.zip                     # provider export archives + the app's own vault export
+constellate-snapshot.json # merged universe backup (contains real conversations)
+*-snapshot.json
+*.bak
+
+# Claude Code /export session transcripts (YYYY-MM-DD-HHMMSS-slug.txt|md)
+[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.txt
+[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.md
+
+# Local app databases / caches that hold imported conversations
+*.sqlite
+*.sqlite3
+*.db
+*.store
+
+# Agent / tooling state
+.claude/
+memory/
+
+# ─── Build artifacts ─────────────────────────────────────────────────────────
+.build/
+.swiftpm/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.moved-aside
+node_modules/
+
+# ─── macOS cruft ─────────────────────────────────────────────────────────────
+.DS_Store

@@ -1,0 +1,32 @@
+[
+  {
+    "header": "Gemini Apps",
+    "title": "Prompted why is the sky blue during the day",
+    "time": "2025-05-01T10:00:00.000Z",
+    "products": ["Gemini Apps"]
+  },
+  {
+    "header": "Gemini Apps",
+    "title": "Prompted and why does it turn red at sunset",
+    "time": "2025-05-01T10:39:00.000Z",
+    "subtitles": [ { "name": "Rayleigh scattering favors shorter wavelengths." } ],
+    "products": ["Gemini Apps"]
+  },
+  {
+    "header": "Gemini Apps",
+    "title": "Used Gemini Apps",
+    "time": "2025-05-01T10:40:00.000Z",
+    "products": ["Gemini Apps"]
+  },
+  {
+    "header": "Gemini Apps",
+    "title": "Prompted best hiking trails near yosemite valley",
+    "time": "2025-05-01T11:20:00.001Z",
+    "products": ["Gemini Apps"]
+  },
+  {
+    "header": "Some Other Product",
+    "title": "Prompted this record is not gemini and must be ignored",
+    "time": "2025-05-01T11:25:00.000Z"
+  }
+]

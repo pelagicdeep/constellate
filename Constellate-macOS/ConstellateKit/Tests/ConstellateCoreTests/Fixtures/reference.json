@@ -1,0 +1,642 @@
+{
+  "hashId": {
+    "hello": "4bj995",
+    "": "45h",
+    "Flight Treasures (S2)": "1sr72s7",
+    "emoji 🚀 test": "1rkzepi",
+    "title1720000000": "1v6wyi9"
+  },
+  "toMs": {
+    "seconds": 1720000000000,
+    "millis": 1720000000000,
+    "iso": 1783641600000,
+    "isoFrac": 1735787045678,
+    "dateOnly": 1741046400000,
+    "bad": 0,
+    "nul": 0
+  },
+  "cowork": {
+    "ids": [
+      "claude-desktop:local_orbit_design",
+      "chatgpt:orbit_fuel_economy",
+      "gemini:orbit_docking_tutorial",
+      "claude-desktop:local_hotsauce_mash",
+      "chatgpt:fermentation_stalled",
+      "gemini:watercolor_wet",
+      "claude-desktop:local_pigment_mixing",
+      "chatgpt:dice_probability",
+      "claude-desktop:local_locomotive",
+      "gemini:ukulele_chords",
+      "chatgpt:mushroom_foraging",
+      "claude-desktop:local_beekeeping"
+    ],
+    "msgCounts": [
+      8,
+      6,
+      5,
+      6,
+      5,
+      5,
+      6,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "words": [
+      348,
+      225,
+      152,
+      214,
+      149,
+      164,
+      207,
+      155,
+      142,
+      139,
+      153,
+      149
+    ],
+    "titles": [
+      "Orbit Weaver design notes",
+      "Balancing fuel and thruster burns",
+      "Teaching the docking maneuver",
+      "Fermenting a chili mash",
+      "Stalled hot sauce fermentation",
+      "Wet-on-wet watercolor washes",
+      "Mixing granulating pigments",
+      "Tabletop dice probability",
+      "Steam locomotive restoration",
+      "Beginner ukulele progressions",
+      "Mushroom foraging basics",
+      "Backyard beekeeping start"
+    ],
+    "createds": [
+      1749736980000,
+      1769506860000,
+      1756923720000,
+      1752955800000,
+      1773489300000,
+      1762619400000,
+      1771766040000,
+      1747389900000,
+      1756136400000,
+      1777576020000,
+      1760172480000,
+      1779366780000
+    ],
+    "updateds": [
+      1749739920000,
+      1769508660000,
+      1756924920000,
+      1752957600000,
+      1773490500000,
+      1762620600000,
+      1771767840000,
+      1747390620000,
+      1756137120000,
+      1777576740000,
+      1760173200000,
+      1779367500000
+    ]
+  },
+  "coworkLink": {
+    "edges": [
+      [
+        0,
+        1,
+        0.2899455816320437
+      ],
+      [
+        0,
+        2,
+        0.2622881309035234
+      ],
+      [
+        1,
+        2,
+        0.2241998594138531
+      ],
+      [
+        3,
+        4,
+        0.429569447589211
+      ],
+      [
+        5,
+        6,
+        0.2455214230331325
+      ]
+    ],
+    "candCounts": [
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "coworkClusters": [
+    {
+      "label": "burn · fuel · thruster",
+      "members": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "label": "mash · brine · fermentation",
+      "members": [
+        3,
+        4
+      ]
+    },
+    {
+      "label": "pigment · wet · wash",
+      "members": [
+        5,
+        6
+      ]
+    }
+  ],
+  "coworkPCA": {
+    "coords": [
+      [
+        -0.5248427347126063,
+        0.27169092999526356
+      ],
+      [
+        -0.48428876496530904,
+        0.27204692158645205
+      ],
+      [
+        -0.47541180980649234,
+        0.25511110259792624
+      ],
+      [
+        0.5924131217070362,
+        0.39114701481727815
+      ],
+      [
+        0.5906855147611663,
+        0.3985317853275941
+      ],
+      [
+        0.040530537574233555,
+        -0.6067943537780593
+      ],
+      [
+        0.0711535230800718,
+        -0.5999961508787139
+      ],
+      [
+        0.004255251264566169,
+        -0.056665127405880034
+      ],
+      [
+        0.06872617724056908,
+        -0.07827529245423352
+      ],
+      [
+        0.026345903527228917,
+        -0.06674018691398247
+      ],
+      [
+        0.02892561014489877,
+        -0.18126230790292258
+      ],
+      [
+        0.061507670184638874,
+        0.0012056650092816985
+      ]
+    ],
+    "ax1": {
+      "pos": [
+        "mash",
+        "brine",
+        "fermentation"
+      ],
+      "neg": [
+        "burn",
+        "fuel",
+        "thruster"
+      ]
+    },
+    "ax2": {
+      "pos": [
+        "mash",
+        "brine",
+        "fermentation"
+      ],
+      "neg": [
+        "pigment",
+        "wet",
+        "paper"
+      ]
+    }
+  },
+  "topTerms": [
+    "mash",
+    "burn",
+    "fuel",
+    "paper",
+    "thruster",
+    "pigment",
+    "wet",
+    "orbit",
+    "brine",
+    "wash",
+    "fermentation",
+    "trajectory",
+    "chili",
+    "start"
+  ],
+  "chatgpt": [
+    {
+      "id": "chatgpt:abc-123-def",
+      "title": "Reversing lists in Python",
+      "model": "gpt-4o",
+      "created": 1700000000500,
+      "updated": 1700000900000,
+      "msgCount": 4,
+      "words": 36,
+      "messages": [
+        {
+          "role": "user",
+          "text": "How do I reverse a list in Python?",
+          "ts": 1700000010000
+        },
+        {
+          "role": "assistant",
+          "text": "```\nxs = [1, 2, 3]\nxs.reverse()\n```",
+          "ts": 1700000030000
+        },
+        {
+          "role": "user",
+          "text": "[image]\nWhat about reversing the list shown in this screenshot?",
+          "ts": 1700000040000
+        },
+        {
+          "role": "assistant",
+          "text": "Use slicing: xs[::-1] returns a reversed copy of the list.",
+          "ts": 1700000050000
+        }
+      ]
+    },
+    {
+      "id": "chatgpt:fallback-456",
+      "title": "Orphan branch fallback",
+      "model": "o3",
+      "created": 1710000000000,
+      "updated": 1710000600000,
+      "msgCount": 2,
+      "words": 6,
+      "messages": [
+        {
+          "role": "user",
+          "text": "Fallback question body?",
+          "ts": 1710000100000
+        },
+        {
+          "role": "assistant",
+          "text": "Fallback answer body.",
+          "ts": 1710000200000
+        }
+      ]
+    }
+  ],
+  "claude": [
+    {
+      "id": "claude:11111111-2222-3333-4444-555555555555",
+      "title": "Sourdough troubleshooting",
+      "model": "",
+      "created": 1740819600000,
+      "updated": 1740821400000,
+      "msgCount": 3,
+      "words": 34,
+      "messages": [
+        {
+          "role": "user",
+          "text": "My sourdough crumb is dense and gummy. Starter doubles in 5 hours.",
+          "ts": 1740819600000
+        },
+        {
+          "role": "assistant",
+          "text": "Dense gummy crumb usually means underproofed dough.\nTry extending bulk fermentation until the dough jiggles.",
+          "ts": 1740819900000
+        },
+        {
+          "role": "user",
+          "text": "Plain-text message body wins over content arrays.",
+          "ts": 1740820200000
+        }
+      ]
+    }
+  ],
+  "gemini": [
+    {
+      "id": "gemini:3o4rmd",
+      "title": "why is the sky blue during the day",
+      "created": 1746093600000,
+      "updated": 1746095940000,
+      "msgCount": 3,
+      "messages": [
+        {
+          "role": "user",
+          "text": "why is the sky blue during the day",
+          "ts": 1746093600000
+        },
+        {
+          "role": "user",
+          "text": "and why does it turn red at sunset",
+          "ts": 1746095940000
+        },
+        {
+          "role": "assistant",
+          "text": "Rayleigh scattering favors shorter wavelengths.",
+          "ts": 1746095940000
+        }
+      ]
+    },
+    {
+      "id": "gemini:1rfyg6u",
+      "title": "best hiking trails near yosemite valley",
+      "created": 1746098400001,
+      "updated": 1746098400001,
+      "msgCount": 1,
+      "messages": [
+        {
+          "role": "user",
+          "text": "best hiking trails near yosemite valley",
+          "ts": 1746098400001
+        }
+      ]
+    }
+  ],
+  "markdown": [
+    {
+      "id": "grok:1vc5lr5",
+      "title": "Debugging the borrow checker",
+      "provider": "grok",
+      "model": "grok-3",
+      "created": 1749945600000,
+      "msgCount": 2,
+      "words": 26,
+      "messages": [
+        {
+          "role": "user",
+          "text": "Why does the Rust borrow checker reject "
+        },
+        {
+          "role": "assistant",
+          "text": "You are holding a mutable borrow across "
+        }
+      ]
+    }
+  ],
+  "cross": {
+    "ids": [
+      "chatgpt:rust-borrow-1",
+      "claude:rust-borrow-2",
+      "gemini:sourdough-1"
+    ],
+    "edges": [
+      [
+        0,
+        1,
+        0.446333267094
+      ]
+    ]
+  },
+  "demo": {
+    "count": 150,
+    "first": {
+      "id": "demo:0",
+      "provider": "local",
+      "model": "llama-3.3-70b",
+      "title": "Rewriting my resume and prepping interviews",
+      "created": 1755402832950,
+      "msgCount": 6,
+      "words": 225
+    },
+    "last": {
+      "id": "demo:149",
+      "provider": "chatgpt",
+      "model": "o3",
+      "created": 1773666742875,
+      "msgCount": 9,
+      "words": 352
+    },
+    "totalWords": 31226,
+    "totalMsgs": 804
+  },
+  "parseWant": {
+    "conversations.json": true,
+    "user.json": false,
+    "a/user.json": false,
+    "loser.json": true,
+    "chat.html": false,
+    "notes.md": true,
+    "x/__MACOSX/y.json": false,
+    ".DS_Store": false,
+    "data.jsonl": true,
+    "img.png": false,
+    "memories.json": false,
+    "my memories.json": true,
+    "projects.JSON": false,
+    "Chat.HTML.json": false
+  },
+  "tokenize": [
+    {
+      "input": "Debugging the pandas DataFrame merge — it keeps dropping rows!",
+      "tokens": [
+        "debugging",
+        "pandas",
+        "dataframe",
+        "merge",
+        "keeps",
+        "dropping",
+        "rows"
+      ]
+    },
+    {
+      "input": "check https://example.com/path?q=1 and http://foo.bar/baz then continue reading",
+      "tokens": [
+        "check",
+        "continue",
+        "reading"
+      ]
+    },
+    {
+      "input": "```js\nconst x = 1;\n``` outside the fence isn't removed, don't worry",
+      "tokens": [
+        "outside",
+        "fence",
+        "removed",
+        "worry"
+      ]
+    },
+    {
+      "input": "can't won't o'clock rock'n'roll 'quoted' a1b2c3 12345 678 ab abc abcd",
+      "tokens": [
+        "oclock",
+        "rocknroll",
+        "quoted",
+        "a1b2c3",
+        "abc",
+        "abcd"
+      ]
+    },
+    {
+      "input": "MiXeD CaSe TOKENS with Ünïcödé characters and emoji 🚀 plus under_scores",
+      "tokens": [
+        "mixed",
+        "case",
+        "tokens",
+        "characters",
+        "emoji",
+        "plus",
+        "scores"
+      ]
+    },
+    {
+      "input": "supercalifragilisticexpialidocious antidisestablishmentarianism hi",
+      "tokens": []
+    }
+  ],
+  "disparity": {
+    "synthetic": {
+      "N": 6,
+      "edges": [
+        [
+          0,
+          1,
+          0.6
+        ],
+        [
+          0,
+          2,
+          0.3
+        ],
+        [
+          0,
+          3,
+          0.1
+        ],
+        [
+          1,
+          2,
+          0.5
+        ],
+        [
+          4,
+          5,
+          0.4
+        ]
+      ],
+      "kept": {
+        "0.05": [
+          [
+            0,
+            3,
+            0.1
+          ],
+          [
+            4,
+            5,
+            0.4
+          ]
+        ],
+        "0.2": [
+          [
+            0,
+            1,
+            0.6
+          ],
+          [
+            0,
+            3,
+            0.1
+          ],
+          [
+            4,
+            5,
+            0.4
+          ]
+        ],
+        "0.5": [
+          [
+            0,
+            1,
+            0.6
+          ],
+          [
+            0,
+            2,
+            0.3
+          ],
+          [
+            0,
+            3,
+            0.1
+          ],
+          [
+            1,
+            2,
+            0.5
+          ],
+          [
+            4,
+            5,
+            0.4
+          ]
+        ]
+      }
+    },
+    "cowork": {
+      "0.05": [
+        [
+          4,
+          5,
+          0.185250849685
+        ],
+        [
+          6,
+          9,
+          0.32335818051
+        ],
+        [
+          9,
+          11,
+          0.332018518328
+        ]
+      ],
+      "0.3": [
+        [
+          4,
+          5,
+          0.185250849685
+        ],
+        [
+          6,
+          9,
+          0.32335818051
+        ],
+        [
+          9,
+          11,
+          0.332018518328
+        ]
+      ]
+    }
+  }
+}

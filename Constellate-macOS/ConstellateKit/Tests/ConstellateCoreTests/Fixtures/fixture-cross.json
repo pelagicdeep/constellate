@@ -1,0 +1,37 @@
+{
+  "conversations": [
+    {
+      "id": "chatgpt:rust-borrow-1",
+      "title": "Rust borrow checker fight",
+      "provider": "chatgpt",
+      "model": "gpt-4o",
+      "created": "2025-02-01T10:00:00Z",
+      "messages": [
+        { "role": "user", "text": "The rust borrow checker rejects my code: cannot borrow vector as mutable because it is also borrowed as immutable. Lifetimes and ownership rules confuse me when iterating and mutating." },
+        { "role": "assistant", "text": "The borrow checker enforces ownership: one mutable borrow or many immutable borrows. Restructure the loop so the mutable borrow of the vector ends before the immutable borrow begins, or use indices with split_at_mut. Lifetimes annotate how long each borrow lives." }
+      ]
+    },
+    {
+      "id": "claude:rust-borrow-2",
+      "title": "Ownership and lifetimes in Rust",
+      "provider": "claude",
+      "model": "claude-sonnet-4",
+      "created": "2025-04-01T10:00:00Z",
+      "messages": [
+        { "role": "user", "text": "Explain rust ownership and lifetimes. My vector borrow fails: mutable borrow occurs while immutable borrow is still alive inside the iterator." },
+        { "role": "assistant", "text": "Ownership means each value has one owner; borrows are temporary views. A mutable borrow of the vector cannot coexist with immutable borrows. The borrow checker tracks lifetimes of each borrow through the iterator chain, so end one borrow before starting the other." }
+      ]
+    },
+    {
+      "id": "gemini:sourdough-1",
+      "title": "Sourdough hydration",
+      "provider": "gemini",
+      "model": "gemini-2.5-pro",
+      "created": "2025-03-15T10:00:00Z",
+      "messages": [
+        { "role": "user", "text": "My sourdough starter smells like acetone and the crumb is gummy. Should I change hydration or feeding schedule for the levain?" },
+        { "role": "assistant", "text": "Acetone smell means the starter is hungry; feed more often. Gummy crumb points to underproofing, not hydration. Keep the levain warm and bake when doubled." }
+      ]
+    }
+  ]
+}

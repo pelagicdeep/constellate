@@ -1,0 +1,47 @@
+[
+  {
+    "uuid": "11111111-2222-3333-4444-555555555555",
+    "name": "Sourdough troubleshooting",
+    "created_at": "2025-03-01T09:00:00.000000Z",
+    "updated_at": "2025-03-01T09:30:00.000000Z",
+    "model": "",
+    "chat_messages": [
+      {
+        "uuid": "m1",
+        "sender": "human",
+        "created_at": "2025-03-01T09:00:00.000000Z",
+        "text": "",
+        "content": [
+          { "type": "text", "text": "My sourdough crumb is dense and gummy. Starter doubles in 5 hours." },
+          { "type": "tool_use", "name": "web_search", "input": {} }
+        ]
+      },
+      {
+        "uuid": "m2",
+        "sender": "assistant",
+        "created_at": "2025-03-01T09:05:00.000000Z",
+        "text": "",
+        "content": [
+          { "type": "text", "text": "Dense gummy crumb usually means underproofed dough." },
+          { "type": "text", "text": "Try extending bulk fermentation until the dough jiggles." }
+        ]
+      },
+      {
+        "uuid": "m3",
+        "sender": "human",
+        "created_at": "2025-03-01T09:10:00.000000Z",
+        "text": "Plain-text message body wins over content arrays.",
+        "content": [
+          { "type": "text", "text": "this should be ignored because text is present" }
+        ]
+      },
+      {
+        "uuid": "m4",
+        "sender": "assistant",
+        "created_at": "2025-03-01T09:15:00.000000Z",
+        "text": "   ",
+        "content": []
+      }
+    ]
+  }
+]
