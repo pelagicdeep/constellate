@@ -1804,6 +1804,7 @@ async function rebuildAll(fresh){
   buildTimeline();
   updateCounts();
   reheat(1);
+  draw();
   if (fresh) setTimeout(fitView, 600);
   toastHide();
 }
